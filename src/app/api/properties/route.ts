@@ -41,8 +41,8 @@ export async function GET(request: NextRequest) {
     const { data, error } = await query
 
     if (error) {
-      console.error('Supabase error:', error)
-      return NextResponse.json({ error: 'Failed to fetch properties' }, { status: 500 })
+      console.error('Supabase error:', JSON.stringify(error))
+      return NextResponse.json({ error: 'Failed to fetch properties', details: error.message, code: error.code }, { status: 500 })
     }
 
     // Transform snake_case to camelCase
@@ -57,8 +57,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ properties, total: properties.length })
   } catch (error) {
-    console.error('Error fetching properties:', error)
-    return NextResponse.json({ error: 'Failed to fetch properties' }, { status: 500 })
+    const msg = error instanceof Error ? error.message : String(error)
+    console.error('Error fetching properties:', msg)
+    return NextResponse.json({ error: 'Failed to fetch properties', details: msg }, { status: 500 })
   }
 }
 
