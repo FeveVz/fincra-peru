@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isAdmin, unauthorized } from '@/lib/admin-session'
 import { supabase } from '@/lib/supabase'
 
 // GET - fetch single property
@@ -37,6 +38,7 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!isAdmin(request)) return unauthorized()
   try {
     const { id } = await params
     const body = await request.json()
@@ -119,6 +121,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!isAdmin(request)) return unauthorized()
   try {
     const { id } = await params
 

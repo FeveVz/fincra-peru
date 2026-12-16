@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isAdmin, unauthorized } from '@/lib/admin-session'
 import { supabase } from '@/lib/supabase'
 
 // GET - list all properties
@@ -59,12 +60,13 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error)
     console.error('Error fetching properties:', msg)
-    return NextResponse.json({ error: 'Failed to fetch properties', details: msg }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to fetch properties' }, { status: 500 })
   }
 }
 
 // POST - create property
 export async function POST(request: NextRequest) {
+  if (!isAdmin(request)) return unauthorized()
   try {
     const body = await request.json()
 

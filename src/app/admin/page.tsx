@@ -50,7 +50,7 @@ export default function AdminPage() {
 
   // Check existing session
   useEffect(() => {
-    if (sessionStorage.getItem('fincra_admin_auth') === 'true') {
+    if (sessionStorage.getItem('mp_admin_auth') === 'true') {
       setIsAuthenticated(true)
     }
   }, [])
@@ -75,7 +75,7 @@ export default function AdminPage() {
 
       if (res.ok && data.success) {
         setIsAuthenticated(true)
-        sessionStorage.setItem('fincra_admin_auth', 'true')
+        sessionStorage.setItem('mp_admin_auth', 'true')
         setAuthPassword('')
         toast.success('Panel de administración desbloqueado')
       } else {
@@ -99,8 +99,9 @@ export default function AdminPage() {
   }
 
   const handleLogout = () => {
+    fetch('/api/admin/auth', { method: 'DELETE' }).catch(() => {})
     setIsAuthenticated(false)
-    sessionStorage.removeItem('fincra_admin_auth')
+    sessionStorage.removeItem('mp_admin_auth')
     setEditingProperty(null)
     setShowForm(false)
     toast.success('Sesión cerrada')
