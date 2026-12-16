@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MiPropiedad.pe — Información Inmobiliaria Real y Transparente",
   description:
-    "Plataforma inmobiliaria peruana con fichas técnicas honestas, Trust Score de verificación legal, comparador de propiedades y calculadora de cierre. Sin publicidad engañosa. Solo datos duros. Ica y Lima.",
+    "Plataforma inmobiliaria peruana con fichas técnicas honestas, Trust Score de verificación legal, comparador de propiedades y calculadora de cierre. Sin publicidad engañosa. Solo datos duros. Ica, Perú.",
   keywords: [
     "inmuebles Perú",
     "terrenos Ica",

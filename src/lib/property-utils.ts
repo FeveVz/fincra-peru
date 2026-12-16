@@ -116,6 +116,8 @@ export function getWhatsAppLink(propertyId: string, propertyTitle: string, trust
   return `https://wa.me/${BRAND.whatsapp}?text=${message}`
 }
 
+export const UIT_VIGENTE = 5500 // UIT 2026 Perú
+
 export function calculateClosingCosts(price: number): {
   precio: number
   alcabala: number
@@ -123,10 +125,10 @@ export function calculateClosingCosts(price: number): {
   gastosRegistrales: number
   total: number
 } {
-  // Alcabala: 3% del valor autoavalúo (aproximado como 80% del precio de venta)
-  const valorAutoavaluo = price * 0.8
-  const UIT = 5150 // UIT 2025 Perú
-  const alcabalaBase = valorAutoavaluo - (15 * UIT) // 15 UIT están inafectas
+  // Alcabala: 3% del precio de venta (la base no puede ser menor al autoavalúo).
+  // Las primeras 10 UIT están inafectas. UIT 2026 = S/ 5 500 (D.S. 301-2025-EF).
+  // La primera venta de una constructora está inafecta, salvo la parte del terreno (se avisa en la calculadora).
+  const alcabalaBase = price - (10 * UIT_VIGENTE)
   const alcabala = alcabalaBase > 0 ? alcabalaBase * 0.03 : 0
 
   // Gastos notariales: ~1.5% del precio (varía)
