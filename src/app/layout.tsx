@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+// Tipografía de marca: Figtree (OFL), variable 300–900
+const figtree = localFont({
+  src: [
+    { path: "../fonts/figtree-latin-wght-normal.woff2", weight: "300 900", style: "normal" },
+    { path: "../fonts/figtree-latin-ext-wght-normal.woff2", weight: "300 900", style: "normal" },
+  ],
+  variable: "--font-figtree",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "MiPropiedad.pe — Información Inmobiliaria Real y Transparente",
+  title: "MiPropiedad.pe — Compara con calma, elige con alma.",
   description:
     "Plataforma inmobiliaria peruana con fichas técnicas honestas, Trust Score de verificación legal, comparador de propiedades y calculadora de cierre. Sin publicidad engañosa. Solo datos duros. Ica, Perú.",
   keywords: [
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     icon: "/icon.svg",
   },
   openGraph: {
-    title: "MiPropiedad.pe — Datos Duros, No Publicidad",
+    title: "MiPropiedad.pe — Compara con calma, elige con alma.",
     description:
       "Plataforma inmobiliaria que prioriza la transparencia. Fichas técnicas honestas con Trust Score de verificación legal.",
     siteName: "MiPropiedad.pe",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "MiPropiedad.pe — Información Inmobiliaria Real",
+    title: "MiPropiedad.pe — Compara con calma, elige con alma.",
     description:
       "Fichas técnicas honestas, Trust Score de verificación legal, comparador de propiedades.",
   },
@@ -63,7 +63,7 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${figtree.variable} antialiased bg-background text-foreground`}
       >
         {children}
         <Toaster />

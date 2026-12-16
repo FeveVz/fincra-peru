@@ -2,7 +2,7 @@
 export const BRAND = {
   name: 'MiPropiedad.pe',
   domain: 'mipropiedad.pe',
-  tagline: 'Datos duros, no publicidad',
+  tagline: 'Compara con calma, elige con alma.',
   email: '', // sin correo por ahora: el pie no lo muestra
   whatsapp: '51962279823',
   whatsappLabel: '+51 962 279 823',

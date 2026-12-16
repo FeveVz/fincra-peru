@@ -63,7 +63,7 @@ export function TrustScoreWidget({
   return (
     <div className="rounded-xl border border-gray-200 overflow-hidden">
       {/* Header */}
-      <div className="bg-gray-900 text-white px-5 py-3 flex items-center gap-2">
+      <div className="bg-noche text-white px-5 py-3 flex items-center gap-2">
         <Shield className="w-5 h-5 text-emerald-400" />
         <h3 className="font-semibold text-sm tracking-wide uppercase">Reporte de Confianza</h3>
       </div>

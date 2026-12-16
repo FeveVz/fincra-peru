@@ -83,19 +83,14 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-niebla">
       {/* Header */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gray-900 flex items-center justify-center">
-              <Building2 className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <h1 className="text-sm font-bold text-gray-900 leading-none">{BRAND.name}</h1>
-              <p className="text-[10px] text-gray-500 leading-none mt-0.5">Datos duros, no publicidad</p>
-            </div>
-          </div>
+          <h1 className="flex items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/mipropiedad-horizontal-color.svg" alt={BRAND.name} className="h-6 w-auto md:h-7" />
+          </h1>
 
           <div className="flex items-center gap-2">
             {compareList.length > 0 && (
@@ -125,46 +120,53 @@ export default function HomePage() {
       <main className="flex-1">
         {/* Hero Section */}
         <section className="bg-white">
-          <div className="max-w-7xl mx-auto px-4 pt-10 pb-8">
+          <div className="fachada-ventanas relative overflow-hidden">
+          <div className="max-w-7xl mx-auto px-4 pt-10 pb-8 relative">
+            {/* Ventana encendida */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/mipropiedad-simbolo-color.svg" alt="" aria-hidden="true" className="hidden lg:block absolute right-12 top-12 w-32 h-32 drop-shadow-[0_0_40px_rgba(255,200,97,0.45)]" />
             <div className="text-center max-w-2xl mx-auto mb-8">
-              <Badge variant="outline" className="mb-4 text-xs border-gray-300">
+              <Badge variant="outline" className="mb-4 text-xs border-white/30 text-white/90 bg-white/5">
                 <Shield className="w-3 h-3 mr-1" />
                 Plataforma de confianza inmobiliaria
               </Badge>
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">
-                Información inmobiliaria <span className="text-emerald-600">real</span>
+              <h2 className="text-3xl md:text-5xl font-bold text-white mb-3 tracking-tight">
+                Compara con calma,<br /> <span className="text-luz">elige con alma.</span>
               </h2>
-              <p className="text-sm md:text-base text-gray-500 leading-relaxed">
-                Sin adornos publicitarios. Sin datos manipulados. Solo fichas técnicas honestas
-                con verificación legal, precios transparentes y comparadores objetivos.
+              <p className="text-sm md:text-base text-white/75 leading-relaxed">
+                Compra informado. Vive tranquilo. Fichas técnicas con verificación legal,
+                precios transparentes y comparador, sin sorpresas después de firmar.
               </p>
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto mb-8">
+            <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto">
               <div className="text-center">
-                <p className="text-2xl font-bold text-gray-900">{filteredProperties.length}</p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-wider">Propiedades</p>
+                <p className="text-2xl font-bold text-white">{filteredProperties.length}</p>
+                <p className="text-[10px] text-white/60 uppercase tracking-wider">Propiedades</p>
               </div>
               <div className="text-center">
-                <p className="text-2xl font-bold text-emerald-600">
+                <p className="text-2xl font-bold text-luz">
                   {filteredProperties.filter((p) => p.statusLegal === 'Saneado').length}
                 </p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-wider">Saneadas</p>
+                <p className="text-[10px] text-white/60 uppercase tracking-wider">Saneadas</p>
               </div>
               <div className="text-center">
-                <p className="text-2xl font-bold text-gray-900">
+                <p className="text-2xl font-bold text-white">
                   {new Set(filteredProperties.map((p) => p.district)).size}
                 </p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-wider">Distritos</p>
+                <p className="text-[10px] text-white/60 uppercase tracking-wider">Distritos</p>
               </div>
             </div>
+          </div>
+          </div>
+          <div className="max-w-7xl mx-auto px-4 pt-8 pb-8">
 
             {/* Trust Philosophy */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto mb-8">
               <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
-                <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center shrink-0">
-                  <Shield className="w-5 h-5 text-emerald-600" />
+                <div className="w-10 h-10 rounded-lg bg-marca/10 flex items-center justify-center shrink-0">
+                  <Shield className="w-5 h-5 text-marca" />
                 </div>
                 <div>
                   <h4 className="text-sm font-semibold text-gray-900">Trust Score</h4>
@@ -172,8 +174,8 @@ export default function HomePage() {
                 </div>
               </div>
               <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
-                <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center shrink-0">
-                  <FileSearch className="w-5 h-5 text-orange-600" />
+                <div className="w-10 h-10 rounded-lg bg-marca/10 flex items-center justify-center shrink-0">
+                  <FileSearch className="w-5 h-5 text-marca" />
                 </div>
                 <div>
                   <h4 className="text-sm font-semibold text-gray-900">Ficha Técnica Honesta</h4>
@@ -181,8 +183,8 @@ export default function HomePage() {
                 </div>
               </div>
               <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
-                <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
-                  <TrendingUp className="w-5 h-5 text-blue-600" />
+                <div className="w-10 h-10 rounded-lg bg-marca/10 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-5 h-5 text-marca" />
                 </div>
                 <div>
                   <h4 className="text-sm font-semibold text-gray-900">Comparador Objetivo</h4>
@@ -254,39 +256,38 @@ export default function HomePage() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 mt-auto">
+      <footer className="bg-noche text-white mt-auto">
         <div className="max-w-7xl mx-auto px-4 py-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-7 h-7 rounded-lg bg-gray-900 flex items-center justify-center">
-                  <Building2 className="w-3.5 h-3.5 text-white" />
-                </div>
-                <span className="text-sm font-bold text-gray-900">{BRAND.name}</span>
+              <div className="mb-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/marca/mipropiedad-horizontal-blanco.svg" alt={BRAND.name} className="h-6 w-auto" />
               </div>
-              <p className="text-xs text-gray-500 leading-relaxed">
+              <p className="text-sm text-luz font-semibold mb-2">{BRAND.tagline}</p>
+              <p className="text-xs text-white/65 leading-relaxed">
                 Plataforma inmobiliaria que prioriza la transparencia, la verificación legal y los datos técnicos
                 por encima de la publicidad engañosa. Operamos en Ica.
               </p>
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-gray-900 mb-3">Legal</h4>
+              <h4 className="text-sm font-semibold text-white mb-3">Legal</h4>
               <div className="space-y-2">
-                <p className="text-xs text-gray-500">Los Trust Scores son indicativos informativos basados en verificación documentaria.</p>
-                <p className="text-xs text-gray-500">Las calculadoras de cierre son estimaciones basadas en tarifas promedio 2026.</p>
-                <p className="text-xs text-gray-500">Consulte siempre a un abogado especializado antes de realizar cualquier transacción inmobiliaria.</p>
+                <p className="text-xs text-white/65">Los Trust Scores son indicativos informativos basados en verificación documentaria.</p>
+                <p className="text-xs text-white/65">Las calculadoras de cierre son estimaciones basadas en tarifas promedio 2026.</p>
+                <p className="text-xs text-white/65">Consulte siempre a un abogado especializado antes de realizar cualquier transacción inmobiliaria.</p>
               </div>
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-gray-900 mb-3">Contacto</h4>
+              <h4 className="text-sm font-semibold text-white mb-3">Contacto</h4>
               <div className="space-y-2">
-                {BRAND.email && <p className="text-xs text-gray-500">{BRAND.email}</p>}
-                <p className="text-xs text-gray-500">{BRAND.city}</p>
+                {BRAND.email && <p className="text-xs text-white/65">{BRAND.email}</p>}
+                <p className="text-xs text-white/65">{BRAND.city}</p>
               </div>
             </div>
           </div>
-          <Separator className="my-6" />
-          <p className="text-[11px] text-gray-400 text-center">
+          <Separator className="my-6 bg-white/15" />
+          <p className="text-[11px] text-white/50 text-center">
             © {new Date().getFullYear()} {BRAND.name}. Todos los derechos reservados. Los datos mostrados son informativos y no constituyen oferta legal.
           </p>
         </div>
@@ -296,11 +297,11 @@ export default function HomePage() {
       <button
         type="button"
         onClick={() => setContacto(true)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg hover:shadow-xl transition-all flex items-center justify-center group"
+        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-marca hover:bg-marca-hover text-white shadow-lg hover:shadow-xl transition-all flex items-center justify-center group"
         aria-label="Solicitar asesoría técnica"
       >
         <MessageCircle className="w-6 h-6" />
-        <span className="absolute right-full mr-3 bg-gray-900 text-white text-xs px-3 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+        <span className="absolute right-full mr-3 bg-noche text-white text-xs px-3 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
           Asesoría técnica
         </span>
       </button>

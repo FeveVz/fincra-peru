@@ -63,7 +63,7 @@ export function LeadDialog({ abierto, onCambio, proyecto = '', mensaje = '' }: P
         {estado === 'enviado' ? (
           <div className="text-center py-4">
             <DialogTitle className="sr-only">Datos recibidos</DialogTitle>
-            <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
+            <CheckCircle2 className="w-10 h-10 text-verificado mx-auto mb-2" />
             <p className="font-semibold text-gray-900">Listo, {nombre.trim().split(' ')[0]}.</p>
             <p className="text-sm text-gray-500 mt-1">Un asesor te llama en breve.</p>
           </div>
@@ -82,7 +82,7 @@ export function LeadDialog({ abierto, onCambio, proyecto = '', mensaje = '' }: P
               {/* Trampa para bots: oculta para las personas */}
               <input type="text" tabIndex={-1} autoComplete="off" value={trampa} onChange={e => setTrampa(e.target.value)} className="hidden" aria-hidden="true" name="empresa" />
               {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" disabled={estado === 'enviando'} className="w-full h-12 text-base font-semibold bg-emerald-600 hover:bg-emerald-700">
+              <Button type="submit" disabled={estado === 'enviando'} className="w-full h-12 text-base font-semibold bg-marca hover:bg-marca-hover">
                 {estado === 'enviando' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Quiero que me llamen'}
               </Button>
               <p className="text-[11px] text-gray-500 text-center">Sin compromiso. Solo usamos tus datos para darte la información que pides.</p>
