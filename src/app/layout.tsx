@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { MetaPixel } from "@/components/meta-pixel";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,45 +15,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MiPropiedad.pe — Información Inmobiliaria Real y Transparente",
+  metadataBase: new URL("https://mipropiedad.pe"),
+  title: "MiPropiedad.pe — Lotes y propiedades en Ica con precio y papeles claros",
   description:
-    "Plataforma inmobiliaria peruana con fichas técnicas honestas, Trust Score de verificación legal, comparador de propiedades y calculadora de cierre. Sin publicidad engañosa. Solo datos duros. Ica y Lima.",
-  keywords: [
-    "inmuebles Perú",
-    "terrenos Ica",
-    "casas Lima",
-    "trust score inmobiliario",
-    "comparador propiedades",
-    "ficha técnica inmobiliaria",
-    "propiedades saneadas",
-    "terrenos saneados Ica",
-    "inversión inmobiliaria Perú",
-    "calculadora cierre inmobiliario",
-    "precio metro cuadrado Perú",
-    "verificación legal inmueble",
-  ],
+    "Proyectos de lotes y propiedades en Ica con precio, metraje y situación legal a la vista. Agenda tu visita guiada sin compromiso.",
+  keywords: ["lotes en Ica", "terrenos en Ica", "venta de lotes Ica", "propiedades Ica", "lotes saneados Ica"],
   authors: [{ name: "MiPropiedad.pe" }],
-  icons: {
-    icon: "/icon.svg",
-  },
+  icons: { icon: "/icon.svg" },
   openGraph: {
-    title: "MiPropiedad.pe — Datos Duros, No Publicidad",
-    description:
-      "Plataforma inmobiliaria que prioriza la transparencia. Fichas técnicas honestas con Trust Score de verificación legal.",
+    title: "MiPropiedad.pe — Lotes en Ica con precio y papeles claros",
+    description: "Precio, metraje y situación legal de cada proyecto. Agenda tu visita guiada.",
     siteName: "MiPropiedad.pe",
     type: "website",
     locale: "es_PE",
+    url: "https://mipropiedad.pe",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "MiPropiedad.pe — Información Inmobiliaria Real",
-    description:
-      "Fichas técnicas honestas, Trust Score de verificación legal, comparador de propiedades.",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  robots: { index: true, follow: true },
 };
 
 export default function RootLayout({
@@ -67,6 +45,7 @@ export default function RootLayout({
       >
         {children}
         <Toaster />
+        <MetaPixel />
       </body>
     </html>
   );
