@@ -183,22 +183,22 @@ export default function AdminPage() {
   // --- LOGIN SCREEN ---
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div className="min-h-screen flex items-center justify-center fachada-ventanas p-4">
         <div className="w-full max-w-sm">
           {/* Logo */}
           <div className="text-center mb-8">
-            <div className="w-14 h-14 rounded-2xl bg-gray-900 flex items-center justify-center mx-auto mb-4">
-              <Building2 className="w-7 h-7 text-white" />
-            </div>
-            <h1 className="text-xl font-bold text-gray-900">{BRAND.name}</h1>
-            <p className="text-xs text-gray-500 mt-1">Panel de Administración</p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <h1 className="sr-only">{BRAND.name}</h1>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/mipropiedad-horizontal-blanco.svg" alt={BRAND.name} className="h-9 w-auto mx-auto drop-shadow-[0_0_24px_rgba(255,200,97,0.35)]" />
+            <p className="text-xs text-white/70 mt-2">Panel de Administración</p>
           </div>
 
           {/* Login Card */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+          <div className="bg-white rounded-2xl shadow-xl p-6">
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center">
-                <Lock className="w-5 h-5 text-gray-600" />
+              <div className="w-10 h-10 rounded-xl bg-marca/10 flex items-center justify-center">
+                <Lock className="w-5 h-5 text-marca" />
               </div>
               <div>
                 <h2 className="text-sm font-semibold text-gray-900">Acceso Restringido</h2>
@@ -247,7 +247,7 @@ export default function AdminPage() {
               <Button
                 onClick={handleLogin}
                 disabled={authLoading || !authPassword.trim()}
-                className="w-full h-11 bg-gray-900 hover:bg-gray-800 gap-2"
+                className="w-full h-11 bg-marca hover:bg-marca-hover gap-2"
               >
                 {authLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -261,10 +261,10 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-center gap-2 text-xs text-gray-400">
+          <div className="mt-6 flex items-center justify-center gap-2 text-xs text-white/60">
             <a
               href="/"
-              className="flex items-center gap-1 hover:text-gray-600 transition-colors"
+              className="flex items-center gap-1 hover:text-white transition-colors"
             >
               <ArrowRight className="w-3 h-3 rotate-180" />
               Volver al sitio público
@@ -277,21 +277,17 @@ export default function AdminPage() {
 
   // --- ADMIN DASHBOARD ---
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-niebla">
       {/* Admin Header */}
-      <header className="sticky top-0 z-50 bg-gray-900 text-white">
+      <header className="sticky top-0 z-50 bg-noche text-white">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <a href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-                <Building2 className="w-4 h-4 text-white" />
-              </div>
-              <div>
-                <span className="text-sm font-bold">{BRAND.name}</span>
-                <span className="text-[10px] text-gray-400 ml-2">Admin</span>
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/marca/mipropiedad-horizontal-blanco.svg" alt={BRAND.name} className="h-5 w-auto" />
+              <span className="text-[10px] text-luz font-semibold ml-1">Admin</span>
             </a>
-            <Separator orientation="vertical" className="h-6 bg-gray-700" />
+            <Separator orientation="vertical" className="h-6 bg-white/20" />
             <div className="flex items-center gap-2">
               <Settings className="w-4 h-4 text-gray-400" />
               <span className="text-sm font-semibold hidden sm:inline">Administración</span>
@@ -302,7 +298,7 @@ export default function AdminPage() {
             {!showForm && (
               <Button
                 size="sm"
-                className="h-8 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700"
+                className="h-8 text-xs gap-1.5 bg-marca hover:bg-marca-hover"
                 onClick={() => {
                   setEditingProperty(null)
                   setShowForm(true)
@@ -364,7 +360,7 @@ export default function AdminPage() {
 
                 <Button
                   size="sm"
-                  className="h-8 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 sm:hidden"
+                  className="h-8 text-xs gap-1.5 bg-marca hover:bg-marca-hover sm:hidden"
                   onClick={() => {
                     setEditingProperty(null)
                     setShowForm(true)
