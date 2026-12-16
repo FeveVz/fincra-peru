@@ -153,8 +153,10 @@ export default function HomePage() {
                 <p className="text-[10px] text-gray-500 uppercase tracking-wider">Saneadas</p>
               </div>
               <div className="text-center">
-                <p className="text-2xl font-bold text-gray-900">Ica + Lima</p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-wider">Regiones</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {new Set(filteredProperties.map((p) => p.district)).size}
+                </p>
+                <p className="text-[10px] text-gray-500 uppercase tracking-wider">Distritos</p>
               </div>
             </div>
 
@@ -264,14 +266,14 @@ export default function HomePage() {
               </div>
               <p className="text-xs text-gray-500 leading-relaxed">
                 Plataforma inmobiliaria que prioriza la transparencia, la verificación legal y los datos técnicos
-                por encima de la publicidad engañosa. Operamos en Ica y Lima.
+                por encima de la publicidad engañosa. Operamos en Ica.
               </p>
             </div>
             <div>
               <h4 className="text-sm font-semibold text-gray-900 mb-3">Legal</h4>
               <div className="space-y-2">
                 <p className="text-xs text-gray-500">Los Trust Scores son indicativos informativos basados en verificación documentaria.</p>
-                <p className="text-xs text-gray-500">Las calculadoras de cierre son estimaciones basadas en tarifas promedio 2025.</p>
+                <p className="text-xs text-gray-500">Las calculadoras de cierre son estimaciones basadas en tarifas promedio 2026.</p>
                 <p className="text-xs text-gray-500">Consulte siempre a un abogado especializado antes de realizar cualquier transacción inmobiliaria.</p>
               </div>
             </div>
@@ -279,7 +281,6 @@ export default function HomePage() {
               <h4 className="text-sm font-semibold text-gray-900 mb-3">Contacto</h4>
               <div className="space-y-2">
                 {BRAND.email && <p className="text-xs text-gray-500">{BRAND.email}</p>}
-                <p className="text-xs text-gray-500">{BRAND.whatsappLabel}</p>
                 <p className="text-xs text-gray-500">{BRAND.city}</p>
               </div>
             </div>

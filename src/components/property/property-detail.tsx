@@ -52,10 +52,6 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
             <ArrowLeft className="w-4 h-4" />
             Volver
           </Button>
-          <Badge variant="outline" className="text-xs">
-            <Eye className="w-3 h-3 mr-1" />
-            {property.views} visitas
-          </Badge>
         </div>
       </div>
 
