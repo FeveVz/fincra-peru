@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Administración — Fincra Perú",
+  title: "Administración — MiPropiedad.pe",
   robots: {
     index: false,
     follow: false,
