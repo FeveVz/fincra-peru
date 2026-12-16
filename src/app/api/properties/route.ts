@@ -28,9 +28,11 @@ export async function GET(request: NextRequest) {
     if (statusLegal && statusLegal !== 'all') query = query.eq('status_legal', statusLegal)
     if (minTrust) query = query.gte('trust_score', parseInt(minTrust))
 
-    if (search) {
+    // Sin comas, paréntesis ni comodines: no pueden alterar el filtro
+    const buscar = (search ?? '').replace(/[,()%*\\]/g, ' ').trim().slice(0, 80)
+    if (buscar) {
       query = query.or(
-        `title.ilike.%${search}%,description.ilike.%${search}%,district.ilike.%${search}%,province.ilike.%${search}%,department.ilike.%${search}%`
+        `title.ilike.%${buscar}%,description.ilike.%${buscar}%,district.ilike.%${buscar}%,province.ilike.%${buscar}%,department.ilike.%${buscar}%`
       )
     }
 
