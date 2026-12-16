@@ -2,14 +2,15 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 let client: SupabaseClient | null = null
 
-// Se crea al primer uso, no al importar: así el build (y los previews sin
-// variables de Supabase) no se caen; la API responde 500 si faltan.
+// Clave del servidor (SUPABASE_SECRET_KEY) si existe: con RLS activo, la clave
+// pública solo puede leer propiedades activas y la escritura va por la API
+// protegida. Se crea al primer uso para que el build no dependa de las variables.
 function getClient(): SupabaseClient {
   if (!client) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    if (!url || !key) throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY')
-    client = createClient(url, key)
+    const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.SUPABASE_SECRET_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    if (!url || !key) throw new Error('Faltan las variables de Supabase')
+    client = createClient(url, key, { auth: { persistSession: false } })
   }
   return client
 }

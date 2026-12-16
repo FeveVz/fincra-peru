@@ -276,7 +276,7 @@ export default function HomePage() {
             <div>
               <h4 className="text-sm font-semibold text-gray-900 mb-3">Contacto</h4>
               <div className="space-y-2">
-                <p className="text-xs text-gray-500">{BRAND.email}</p>
+                {BRAND.email && <p className="text-xs text-gray-500">{BRAND.email}</p>}
                 <p className="text-xs text-gray-500">{BRAND.whatsappLabel}</p>
                 <p className="text-xs text-gray-500">{BRAND.city}</p>
               </div>
