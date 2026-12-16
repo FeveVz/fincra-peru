@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'fincra2025'
+import { ADMIN_COOKIE, cookieOptions, createSessionToken, passwordMatches } from '@/lib/admin-session'
 const MAX_ATTEMPTS = 5
 const LOCKOUT_MS = 15 * 60 * 1000 // 15 minutes
 
@@ -72,18 +71,11 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Timing-safe comparison (basic)
-    if (password === ADMIN_PASSWORD) {
+    if (passwordMatches(password)) {
       resetAttempts(ip)
-      // Generate a session token (simple hash)
-      const sessionToken = Buffer.from(
-        `${ip}:${Date.now()}:${ADMIN_PASSWORD}`
-      ).toString('base64')
-      return NextResponse.json({
-        success: true,
-        token: sessionToken,
-        message: 'Acceso concedido',
-      })
+      const res = NextResponse.json({ success: true, message: 'Acceso concedido' })
+      res.cookies.set(ADMIN_COOKIE, createSessionToken(), cookieOptions)
+      return res
     }
 
     recordFailedAttempt(ip)
@@ -97,4 +89,11 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Error del servidor' }, { status: 500 })
   }
+}
+
+// DELETE - cerrar sesión
+export async function DELETE() {
+  const res = NextResponse.json({ success: true })
+  res.cookies.set(ADMIN_COOKIE, '', { ...cookieOptions, maxAge: 0 })
+  return res
 }

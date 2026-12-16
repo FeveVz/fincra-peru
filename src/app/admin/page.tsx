@@ -21,6 +21,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { BRAND } from '@/lib/brand'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
@@ -50,7 +51,7 @@ export default function AdminPage() {
 
   // Check existing session
   useEffect(() => {
-    if (sessionStorage.getItem('fincra_admin_auth') === 'true') {
+    if (sessionStorage.getItem('mp_admin_auth') === 'true') {
       setIsAuthenticated(true)
     }
   }, [])
@@ -75,7 +76,7 @@ export default function AdminPage() {
 
       if (res.ok && data.success) {
         setIsAuthenticated(true)
-        sessionStorage.setItem('fincra_admin_auth', 'true')
+        sessionStorage.setItem('mp_admin_auth', 'true')
         setAuthPassword('')
         toast.success('Panel de administración desbloqueado')
       } else {
@@ -99,8 +100,9 @@ export default function AdminPage() {
   }
 
   const handleLogout = () => {
+    fetch('/api/admin/auth', { method: 'DELETE' }).catch(() => {})
     setIsAuthenticated(false)
-    sessionStorage.removeItem('fincra_admin_auth')
+    sessionStorage.removeItem('mp_admin_auth')
     setEditingProperty(null)
     setShowForm(false)
     toast.success('Sesión cerrada')
@@ -188,7 +190,7 @@ export default function AdminPage() {
             <div className="w-14 h-14 rounded-2xl bg-gray-900 flex items-center justify-center mx-auto mb-4">
               <Building2 className="w-7 h-7 text-white" />
             </div>
-            <h1 className="text-xl font-bold text-gray-900">Fincra Perú</h1>
+            <h1 className="text-xl font-bold text-gray-900">{BRAND.name}</h1>
             <p className="text-xs text-gray-500 mt-1">Panel de Administración</p>
           </div>
 
@@ -285,7 +287,7 @@ export default function AdminPage() {
                 <Building2 className="w-4 h-4 text-white" />
               </div>
               <div>
-                <span className="text-sm font-bold">Fincra Perú</span>
+                <span className="text-sm font-bold">{BRAND.name}</span>
                 <span className="text-[10px] text-gray-400 ml-2">Admin</span>
               </div>
             </a>

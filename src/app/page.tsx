@@ -17,6 +17,7 @@ import {
   FileSearch,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { BRAND } from '@/lib/brand'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 
@@ -89,7 +90,7 @@ export default function HomePage() {
               <Building2 className="w-4 h-4 text-white" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-gray-900 leading-none">Fincra Perú</h1>
+              <h1 className="text-sm font-bold text-gray-900 leading-none">{BRAND.name}</h1>
               <p className="text-[10px] text-gray-500 leading-none mt-0.5">Datos duros, no publicidad</p>
             </div>
           </div>
@@ -257,7 +258,7 @@ export default function HomePage() {
                 <div className="w-7 h-7 rounded-lg bg-gray-900 flex items-center justify-center">
                   <Building2 className="w-3.5 h-3.5 text-white" />
                 </div>
-                <span className="text-sm font-bold text-gray-900">Fincra Perú</span>
+                <span className="text-sm font-bold text-gray-900">{BRAND.name}</span>
               </div>
               <p className="text-xs text-gray-500 leading-relaxed">
                 Plataforma inmobiliaria que prioriza la transparencia, la verificación legal y los datos técnicos
@@ -275,22 +276,22 @@ export default function HomePage() {
             <div>
               <h4 className="text-sm font-semibold text-gray-900 mb-3">Contacto</h4>
               <div className="space-y-2">
-                <p className="text-xs text-gray-500">contacto@fincra.pe</p>
-                <p className="text-xs text-gray-500">+51 999 999 999</p>
-                <p className="text-xs text-gray-500">Ica, Perú</p>
+                {BRAND.email && <p className="text-xs text-gray-500">{BRAND.email}</p>}
+                <p className="text-xs text-gray-500">{BRAND.whatsappLabel}</p>
+                <p className="text-xs text-gray-500">{BRAND.city}</p>
               </div>
             </div>
           </div>
           <Separator className="my-6" />
           <p className="text-[11px] text-gray-400 text-center">
-            © {new Date().getFullYear()} Fincra Perú. Todos los derechos reservados. Los datos mostrados son informativos y no constituyen oferta legal.
+            © {new Date().getFullYear()} {BRAND.name}. Todos los derechos reservados. Los datos mostrados son informativos y no constituyen oferta legal.
           </p>
         </div>
       </footer>
 
       {/* Floating WhatsApp */}
       <a
-        href="https://wa.me/51999999999?text=Hola%2C%20necesito%20asesor%C3%ADa%20inmobiliaria%20técnica"
+        href={`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent("Hola, necesito asesoría inmobiliaria técnica")}`}
         target="_blank"
         rel="noopener noreferrer"
         className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white shadow-lg hover:shadow-xl transition-all flex items-center justify-center group"

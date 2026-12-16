@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isAdmin, unauthorized } from '@/lib/admin-session'
 import { supabase } from '@/lib/supabase'
 
 // GET - list all properties
@@ -17,7 +18,9 @@ export async function GET(request: NextRequest) {
     let query = supabase
       .from('properties')
       .select('*')
-      .eq('active', true)
+
+    // El panel admin ve también las inactivas; el público solo las activas
+    if (!isAdmin(request)) query = query.eq('active', true)
 
     if (department && department !== 'all') query = query.eq('department', department)
     if (propertyType && propertyType !== 'all') query = query.eq('property_type', propertyType)
@@ -42,7 +45,7 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('Supabase error:', JSON.stringify(error))
-      return NextResponse.json({ error: 'Failed to fetch properties', details: error.message, code: error.code }, { status: 500 })
+      return NextResponse.json({ error: 'Failed to fetch properties' }, { status: 500 })
     }
 
     // Transform snake_case to camelCase
@@ -59,12 +62,13 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error)
     console.error('Error fetching properties:', msg)
-    return NextResponse.json({ error: 'Failed to fetch properties', details: msg }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to fetch properties' }, { status: 500 })
   }
 }
 
 // POST - create property
 export async function POST(request: NextRequest) {
+  if (!isAdmin(request)) return unauthorized()
   try {
     const body = await request.json()
 

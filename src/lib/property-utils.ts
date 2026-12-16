@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/brand'
 export function formatPrice(price: number): string {
   return new Intl.NumberFormat('es-PE', {
     style: 'currency',
@@ -112,7 +113,7 @@ export function getWhatsAppLink(propertyId: string, propertyTitle: string, trust
   const message = encodeURIComponent(
     `Hola, deseo asesoría técnica sobre la propiedad "${propertyTitle}" (ID: ${propertyId}) con Trust Score ${trustScore}/100. ¿Podrían brindarme más información?`
   )
-  return `https://wa.me/51999999999?text=${message}`
+  return `https://wa.me/${BRAND.whatsapp}?text=${message}`
 }
 
 export function calculateClosingCosts(price: number): {
