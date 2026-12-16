@@ -31,7 +31,7 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
       label: 'Total Propiedades',
       value: stats.total,
       icon: Building2,
-      color: 'text-gray-900',
+      color: 'text-marca',
       bgColor: 'bg-gray-100',
       sublabel: `${stats.active} activas`,
     },
@@ -39,16 +39,16 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
       label: 'Valor Total Catálogo',
       value: formatPrice(stats.totalValue),
       icon: BarChart3,
-      color: 'text-emerald-700',
-      bgColor: 'bg-emerald-50',
+      color: 'text-verificado',
+      bgColor: 'bg-verificado/10',
       sublabel: 'Suma de todos los precios',
     },
     {
       label: 'Trust Score Promedio',
       value: stats.avgTrust,
       icon: Shield,
-      color: stats.avgTrust >= 75 ? 'text-emerald-700' : 'text-amber-700',
-      bgColor: stats.avgTrust >= 75 ? 'bg-emerald-50' : 'bg-amber-50',
+      color: stats.avgTrust >= 75 ? 'text-verificado' : 'text-amber-700',
+      bgColor: stats.avgTrust >= 75 ? 'bg-verificado/10' : 'bg-amber-50',
       sublabel: 'de 100',
     },
     {
@@ -99,7 +99,7 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
                     <span className="text-xs text-gray-600 w-20 shrink-0">{dept}</span>
                     <div className="flex-1 h-5 bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gray-900 rounded-full transition-all duration-500"
+                        className="h-full bg-marca rounded-full transition-all duration-500"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -118,7 +118,7 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
           </h3>
           <div className="space-y-3">
             {[
-              { label: 'Saneado', count: stats.byStatusLegal.Saneado, color: 'bg-emerald-500', textColor: 'text-emerald-700' },
+              { label: 'Saneado', count: stats.byStatusLegal.Saneado, color: 'bg-verificado/100', textColor: 'text-verificado' },
               { label: 'En Trámite', count: stats.byStatusLegal['En Trámite'], color: 'bg-amber-500', textColor: 'text-amber-700' },
               { label: 'Posesión', count: stats.byStatusLegal.Posesión, color: 'bg-red-500', textColor: 'text-red-700' },
             ].map((item) => {
@@ -141,7 +141,7 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
           <div className="mt-4 pt-3 border-t border-gray-100">
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-gray-400">Propiedades 100% documentadas</span>
-              <span className="text-sm font-bold text-emerald-700">
+              <span className="text-sm font-bold text-verificado">
                 {stats.total > 0 ? Math.round((stats.byStatusLegal.Saneado / stats.total) * 100) : 0}%
               </span>
             </div>

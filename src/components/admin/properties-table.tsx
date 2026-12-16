@@ -109,7 +109,7 @@ export function PropertiesTable({
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-gray-50">
+                <TableRow className="bg-niebla">
                   <TableHead className="text-xs font-semibold w-16">Img</TableHead>
                   <TableHead className="text-xs font-semibold">Propiedad</TableHead>
                   <TableHead className="text-xs font-semibold">Ubicación</TableHead>
@@ -178,7 +178,7 @@ export function PropertiesTable({
                           <span
                             className={`text-xs font-bold ${
                               property.trustScore >= 85
-                                ? 'text-emerald-600'
+                                ? 'text-verificado'
                                 : property.trustScore >= 70
                                 ? 'text-green-600'
                                 : property.trustScore >= 50
@@ -200,7 +200,7 @@ export function PropertiesTable({
                         <TableCell className="text-center">
                           <Badge
                             variant={property.active ? 'default' : 'outline'}
-                            className={`text-[10px] ${property.active ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' : 'text-gray-400'}`}
+                            className={`text-[10px] ${property.active ? 'bg-verificado/10 text-verificado hover:bg-verificado/10' : 'text-gray-400'}`}
                           >
                             {property.active ? 'Activa' : 'Inactiva'}
                           </Badge>
