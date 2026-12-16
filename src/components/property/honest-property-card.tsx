@@ -215,13 +215,15 @@ export function HonestPropertyCard({
           <Button
             variant={isComparing ? 'default' : 'outline'}
             size="sm"
-            className={`h-9 w-9 p-0 ${isComparing ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
+            className={`h-9 px-3 text-xs ${isComparing ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
+            aria-label={isComparing ? 'Quitar del comparador' : 'Agregar al comparador'}
             onClick={(e) => {
               e.stopPropagation()
               onCompare(property)
             }}
           >
-            <GitCompareArrows className="w-4 h-4" />
+            <GitCompareArrows className="w-3.5 h-3.5 mr-1.5" />
+            {isComparing ? 'Comparando' : 'Comparar'}
           </Button>
         </div>
       </div>
