@@ -9,6 +9,7 @@ import {
   formatPriceDetailed,
   getPropertyTypeLabel,
   parseJSON,
+  getWhatsAppLink,
 } from '@/lib/property-utils'
 import {
   MapPin,
@@ -29,7 +30,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useLeadDialog } from '@/components/lead/lead-dialog'
 
 interface PropertyDetailProps {
   property: Property
@@ -40,7 +40,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
   const urbanServices = parseJSON<Record<string, string>>(property.urbanServices, {})
   const features = parseJSON<string[]>(property.features, [])
   const images = parseJSON<string[]>(property.imageGallery, [])
-  const abrir = useLeadDialog()
+  const whatsappLink = getWhatsAppLink(property.id, property.title, property.trustScore)
 
   return (
     <div className="min-h-screen">
@@ -307,21 +307,19 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
               )}
             </div>
 
-            {/* Llamada a la acción: el contacto queda registrado en CierraLead */}
-            <Button
-              className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold"
-              onClick={() => abrir({ proyecto: property.title, via: 'visita' })}
-            >
-              Agendar visita
-            </Button>
-            <button
-              type="button"
-              onClick={() => abrir({ proyecto: property.title, via: 'whatsapp' })}
+            {/* WhatsApp CTA */}
+            <a
+              href={whatsappLink}
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 w-full h-12 rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white font-semibold text-sm transition-colors"
             >
               <MessageCircle className="w-5 h-5" />
-              Consultar por WhatsApp
-            </button>
+              Solicitar Asesoría Técnica
+            </a>
+            <p className="text-[11px] text-gray-400 text-center">
+              Se enviará: propiedad &quot;{property.title}&quot; con Trust Score {property.trustScore}/100
+            </p>
           </div>
         </div>
       </div>
