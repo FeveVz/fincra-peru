@@ -109,7 +109,7 @@ export function HonestPropertyCard({
 
         {/* Property Type */}
         <div className="absolute bottom-3 right-3">
-          <Badge variant="secondary" className="bg-gray-900 text-white text-xs">
+          <Badge variant="secondary" className="bg-noche text-white text-xs">
             {getPropertyTypeLabel(property.propertyType)}
           </Badge>
         </div>
@@ -215,7 +215,7 @@ export function HonestPropertyCard({
           <Button
             variant={isComparing ? 'default' : 'outline'}
             size="sm"
-            className={`h-9 px-3 text-xs ${isComparing ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
+            className={`h-9 px-3 text-xs ${isComparing ? 'bg-marca hover:bg-marca-hover' : ''}`}
             aria-label={isComparing ? 'Quitar del comparador' : 'Agregar al comparador'}
             onClick={(e) => {
               e.stopPropagation()

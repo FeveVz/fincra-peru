@@ -90,7 +90,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
             {/* Title Section */}
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <Badge variant="secondary" className="bg-gray-900 text-white text-xs">
+                <Badge variant="secondary" className="bg-noche text-white text-xs">
                   {getPropertyTypeLabel(property.propertyType)}
                 </Badge>
                 <Badge variant="outline" className="text-xs">
@@ -308,7 +308,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
             <button
               type="button"
               onClick={() => setContacto(true)}
-              className="flex items-center justify-center gap-2 w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors"
+              className="flex items-center justify-center gap-2 w-full h-12 rounded-xl bg-marca hover:bg-marca-hover text-white font-semibold text-sm transition-colors"
             >
               <MessageCircle className="w-5 h-5" />
               Solicitar Asesoría Técnica

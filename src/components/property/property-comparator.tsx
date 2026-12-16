@@ -97,7 +97,7 @@ export function PropertyComparator({ properties, onRemove, onClear }: PropertyCo
 
   return (
     <div className="rounded-xl border border-gray-200 overflow-hidden">
-      <div className="bg-gray-900 text-white px-5 py-3 flex items-center justify-between">
+      <div className="bg-noche text-white px-5 py-3 flex items-center justify-between">
         <h3 className="font-semibold text-sm tracking-wide uppercase">Comparador de Propiedades</h3>
         <Button variant="ghost" size="sm" onClick={onClear} className="text-gray-400 hover:text-white h-7 text-xs">
           Limpiar

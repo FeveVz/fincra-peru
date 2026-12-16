@@ -51,7 +51,7 @@ export function ClosingCalculator() {
 
   return (
     <div className="rounded-xl border border-gray-200 overflow-hidden">
-      <div className="bg-gray-900 text-white px-5 py-3 flex items-center gap-2">
+      <div className="bg-noche text-white px-5 py-3 flex items-center gap-2">
         <Calculator className="w-5 h-5" />
         <h3 className="font-semibold text-sm tracking-wide uppercase">Calculadora de Cierre</h3>
       </div>
@@ -121,7 +121,7 @@ export function ClosingCalculator() {
         <Separator className="my-4" />
 
         {/* Total */}
-        <div className="bg-gray-900 rounded-xl p-4 text-center">
+        <div className="bg-noche rounded-xl p-4 text-center">
           <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Inversión Total Real</p>
           <p className="text-3xl font-bold text-white">{formatPriceDetailed(costs.total)}</p>
           <p className="text-xs text-gray-400 mt-1">
