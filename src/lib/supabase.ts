@@ -7,8 +7,8 @@ let client: SupabaseClient | null = null
 // protegida. Se crea al primer uso para que el build no dependa de las variables.
 function getClient(): SupabaseClient {
   if (!client) {
-    const url = process.env.SUPABASE_URL
-    const key = process.env.SUPABASE_SECRET_KEY
+    const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.SUPABASE_SECRET_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     if (!url || !key) throw new Error('Faltan las variables de Supabase')
     client = createClient(url, key, { auth: { persistSession: false } })
   }
