@@ -18,10 +18,12 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BRAND } from '@/lib/brand'
+import { LeadDialog } from '@/components/lead/lead-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 
 export default function HomePage() {
+  const [contacto, setContacto] = useState(false)
   const {
     filteredProperties,
     compareList,
@@ -289,19 +291,19 @@ export default function HomePage() {
         </div>
       </footer>
 
-      {/* Floating WhatsApp */}
-      <a
-        href={`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent("Hola, necesito asesoría inmobiliaria técnica")}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white shadow-lg hover:shadow-xl transition-all flex items-center justify-center group"
-        aria-label="Contactar por WhatsApp"
+      {/* Botón flotante: abre el formulario y el contacto entra a CierraLead */}
+      <button
+        type="button"
+        onClick={() => setContacto(true)}
+        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg hover:shadow-xl transition-all flex items-center justify-center group"
+        aria-label="Solicitar asesoría técnica"
       >
         <MessageCircle className="w-6 h-6" />
         <span className="absolute right-full mr-3 bg-gray-900 text-white text-xs px-3 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
           Asesoría técnica
         </span>
-      </a>
+      </button>
+      <LeadDialog abierto={contacto} onCambio={setContacto} mensaje="Asesoría inmobiliaria técnica (botón flotante)" />
     </div>
   )
 }

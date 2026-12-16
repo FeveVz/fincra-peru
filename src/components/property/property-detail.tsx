@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+import { LeadDialog } from '@/components/lead/lead-dialog'
 import { Property } from '@/stores/property-store'
 import { TrustScoreWidget } from './trust-score-widget'
 import {
@@ -9,7 +11,6 @@ import {
   formatPriceDetailed,
   getPropertyTypeLabel,
   parseJSON,
-  getWhatsAppLink,
 } from '@/lib/property-utils'
 import {
   MapPin,
@@ -40,7 +41,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
   const urbanServices = parseJSON<Record<string, string>>(property.urbanServices, {})
   const features = parseJSON<string[]>(property.features, [])
   const images = parseJSON<string[]>(property.imageGallery, [])
-  const whatsappLink = getWhatsAppLink(property.id, property.title, property.trustScore)
+  const [contacto, setContacto] = useState(false)
 
   return (
     <div className="min-h-screen">
@@ -307,16 +308,21 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
               )}
             </div>
 
-            {/* WhatsApp CTA */}
-            <a
-              href={whatsappLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full h-12 rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white font-semibold text-sm transition-colors"
+            {/* Llamada a la acción: el contacto entra a CierraLead */}
+            <button
+              type="button"
+              onClick={() => setContacto(true)}
+              className="flex items-center justify-center gap-2 w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors"
             >
               <MessageCircle className="w-5 h-5" />
               Solicitar Asesoría Técnica
-            </a>
+            </button>
+            <LeadDialog
+              abierto={contacto}
+              onCambio={setContacto}
+              proyecto={property.title}
+              mensaje={`Propiedad: ${property.title} (Trust Score ${property.trustScore}/100)`}
+            />
             <p className="text-[11px] text-gray-400 text-center">
               Se enviará: propiedad &quot;{property.title}&quot; con Trust Score {property.trustScore}/100
             </p>
