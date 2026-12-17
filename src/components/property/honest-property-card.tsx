@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Property } from '@/stores/property-store'
 import { TrustScoreWidget } from './trust-score-widget'
 import {
@@ -8,6 +9,7 @@ import {
   formatPricePerM2,
   getPropertyTypeLabel,
   getStatusLegalColor,
+  getEstadoComercial,
   parseJSON,
 } from '@/lib/property-utils'
 import {
@@ -44,11 +46,15 @@ export function HonestPropertyCard({
   const urbanServices = parseJSON<Record<string, string>>(property.urbanServices, {})
   const statusColor = getStatusLegalColor(property.statusLegal)
   const comparisonPercent = property.comparisonMarket ?? 0
+  const estado = getEstadoComercial(property.estado)
 
   return (
     <Card
       className="group overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer border-gray-200"
-      onClick={() => onSelect(property)}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('a')) return
+        onSelect(property)
+      }}
     >
       {/* Image */}
       <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
@@ -56,7 +62,7 @@ export function HonestPropertyCard({
           <img
             src={property.imageUrl}
             alt={property.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${estado.valor === 'vendida' ? 'grayscale opacity-80' : ''}`}
             loading="lazy"
           />
         ) : (
@@ -80,6 +86,15 @@ export function HonestPropertyCard({
             {statusColor.label}
           </Badge>
         </div>
+
+        {/* Estado comercial: separada / vendida */}
+        {estado.valor !== 'disponible' && (
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center pointer-events-none">
+            <span className={`${estado.clase} text-sm font-bold uppercase tracking-wider px-4 py-1.5 rounded-lg shadow`}>
+              {estado.label}
+            </span>
+          </div>
+        )}
 
         {/* Comparison Market Badge */}
         {comparisonPercent !== 0 && (
@@ -119,7 +134,9 @@ export function HonestPropertyCard({
       <div className="p-4">
         {/* Title & Location */}
         <h3 className="font-semibold text-gray-900 text-sm leading-tight line-clamp-2 mb-1">
-          {property.title}
+          <Link href={`/propiedades/${property.slug}`} className="hover:text-marca">
+            {property.title}
+          </Link>
         </h3>
         <div className="flex items-center gap-1 text-xs text-gray-500 mb-3">
           <MapPin className="w-3 h-3" />

@@ -56,6 +56,7 @@ interface Property {
   statusLegal: string
   active: boolean
   featured: boolean
+  estado?: string
   imageUrl: string | null
   views: number
   createdAt: string
@@ -154,6 +155,12 @@ export function PropertiesTable({
                               {getPropertyTypeLabel(property.propertyType)}
                               {property.featured && (
                                 <Star className="w-3 h-3 text-amber-400 inline ml-1" />
+                              )}
+                              {property.estado === 'vendida' && (
+                                <span className="ml-1.5 font-semibold text-noche">· Vendida</span>
+                              )}
+                              {property.estado === 'separada' && (
+                                <span className="ml-1.5 font-semibold text-amber-600">· Separada</span>
                               )}
                             </p>
                           </div>

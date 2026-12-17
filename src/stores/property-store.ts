@@ -40,6 +40,8 @@ export interface Property {
   features: string
   featured: boolean
   active: boolean
+  // disponible | separada | vendida (columna opcional en la base)
+  estado?: string
   views: number
   createdAt: string
   updatedAt: string
@@ -58,6 +60,7 @@ interface PropertyStore {
   // Filters
   filters: {
     department: string
+    district: string
     propertyType: string
     statusLegal: string
     sortBy: string
@@ -74,14 +77,16 @@ interface PropertyStore {
   setActiveView: (view: 'grid' | 'detail' | 'compare' | 'calculator') => void
   setFilter: (key: string, value: string | number | null) => void
   resetFilters: () => void
+  setFilters: (partial: Partial<typeof defaultFilters>) => void
   toggleCompare: (property: Property) => void
   removeFromCompare: (id: string) => void
   clearCompare: () => void
   getCompareCount: () => number
 }
 
-const defaultFilters = {
+export const defaultFilters = {
   department: 'all',
+  district: 'all',
   propertyType: 'all',
   statusLegal: 'all',
   sortBy: 'trust_desc',
@@ -111,6 +116,10 @@ export const usePropertyStore = create<PropertyStore>((set, get) => ({
     const filtered = applyFilters(get().properties, newFilters)
     set({ filters: newFilters, filteredProperties: filtered })
   },
+  setFilters: (partial) => {
+    const newFilters = { ...get().filters, ...partial }
+    set({ filters: newFilters, filteredProperties: applyFilters(get().properties, newFilters) })
+  },
   resetFilters: () => {
     const filtered = applyFilters(get().properties, defaultFilters)
     set({ filters: defaultFilters, filteredProperties: filtered })
@@ -131,11 +140,14 @@ export const usePropertyStore = create<PropertyStore>((set, get) => ({
   getCompareCount: () => get().compareList.length,
 }))
 
-function applyFilters(properties: Property[], filters: typeof defaultFilters) {
+export function applyFilters(properties: Property[], filters: typeof defaultFilters) {
   let result = [...properties]
   
   if (filters.department && filters.department !== 'all') {
     result = result.filter((p) => p.department === filters.department)
+  }
+  if (filters.district && filters.district !== 'all') {
+    result = result.filter((p) => p.district === filters.district)
   }
   if (filters.propertyType && filters.propertyType !== 'all') {
     result = result.filter((p) => p.propertyType === filters.propertyType)
@@ -144,15 +156,15 @@ function applyFilters(properties: Property[], filters: typeof defaultFilters) {
     result = result.filter((p) => p.statusLegal === filters.statusLegal)
   }
   if (filters.search) {
-    const s = filters.search.toLowerCase()
-    result = result.filter(
-      (p) =>
-        p.title.toLowerCase().includes(s) ||
-        p.description.toLowerCase().includes(s) ||
-        p.district.toLowerCase().includes(s) ||
-        p.province.toLowerCase().includes(s) ||
-        p.department.toLowerCase().includes(s)
-    )
+    // Cada palabra debe aparecer en algún dato (ej. «terreno pueblo nuevo»)
+    const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    const words = norm(filters.search).split(/\s+/).filter(Boolean)
+    result = result.filter((p) => {
+      const hay = norm(
+        [p.title, p.description, p.district, p.province, p.department, p.zone ?? '', p.propertyType.replace('_', ' ')].join(' ')
+      )
+      return words.every((w) => hay.includes(w))
+    })
   }
   if (filters.minTrust) {
     result = result.filter((p) => p.trustScore >= (filters.minTrust ?? 0))
@@ -177,6 +189,10 @@ function applyFilters(properties: Property[], filters: typeof defaultFilters) {
     default:
       result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
   }
-  
+
+  // Las vendidas van al final (se muestran como referencia, no como oferta)
+  const vendida = (p: Property) => (p.estado === 'vendida' ? 1 : 0)
+  result.sort((a, b) => vendida(a) - vendida(b))
+
   return result
 }

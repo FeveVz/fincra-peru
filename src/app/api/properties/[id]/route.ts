@@ -84,15 +84,17 @@ export async function PUT(
     if (body.features !== undefined) row.features = body.features || '[]'
     if (body.featured !== undefined) row.featured = body.featured
     if (body.active !== undefined) row.active = body.active
+    if (body.estado !== undefined) row.estado = body.estado
 
     row.updated_at = new Date().toISOString()
 
-    const { data, error } = await supabase
-      .from('properties')
-      .update(row)
-      .eq('id', id)
-      .select()
-      .single()
+    const guardar = () => supabase.from('properties').update(row).eq('id', id).select().single()
+    let { data, error } = await guardar()
+    // Si la base aún no tiene la columna «estado», guarda lo demás
+    if (error && 'estado' in row && /estado/.test(error.message)) {
+      delete row.estado
+      ;({ data, error } = await guardar())
+    }
 
     if (error) {
       console.error('Supabase update error:', error)
