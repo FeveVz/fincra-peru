@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 interface SmartFiltersProps {
   filters: {
     department: string
+    district: string
     propertyType: string
     statusLegal: string
     sortBy: string
@@ -24,6 +25,7 @@ interface SmartFiltersProps {
   onFilterChange: (key: string, value: string | number | null) => void
   onReset: () => void
   totalResults: number
+  districts?: string[]
 }
 
 const smartPresets = [
@@ -56,9 +58,11 @@ export function SmartFilters({
   onFilterChange,
   onReset,
   totalResults,
+  districts = [],
 }: SmartFiltersProps) {
   const hasActiveFilters =
     filters.department !== 'all' ||
+    filters.district !== 'all' ||
     filters.propertyType !== 'all' ||
     filters.statusLegal !== 'all' ||
     filters.search !== '' ||
@@ -70,7 +74,7 @@ export function SmartFilters({
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
-          placeholder="Buscar por distrito, provincia o departamento..."
+          placeholder="Busca por distrito, zona o tipo (ej. terreno Pueblo Nuevo)"
           value={filters.search}
           onChange={(e) => onFilterChange('search', e.target.value)}
           className="pl-10 pr-10 h-11 bg-white"
@@ -117,14 +121,15 @@ export function SmartFilters({
           <span className="font-medium">Filtros:</span>
         </div>
 
-        <Select value={filters.department} onValueChange={(v) => onFilterChange('department', v)}>
-          <SelectTrigger className="w-[140px] h-9 text-xs">
-            <SelectValue placeholder="Departamento" />
+        <Select value={filters.district} onValueChange={(v) => onFilterChange('district', v)}>
+          <SelectTrigger className="w-[150px] h-9 text-xs">
+            <SelectValue placeholder="Distrito" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
-            <SelectItem value="Ica">Ica</SelectItem>
-            <SelectItem value="Lima">Lima</SelectItem>
+            <SelectItem value="all">Todos los distritos</SelectItem>
+            {districts.map((d) => (
+              <SelectItem key={d} value={d}>{d}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
 

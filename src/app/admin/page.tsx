@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useAdminProperties } from '@/components/admin/use-admin-properties'
 import { PropertyForm } from '@/components/admin/property-form'
+import { CargaFacil } from '@/components/admin/carga-facil'
 import { PropertiesTable } from '@/components/admin/properties-table'
 import { AdminDashboard } from '@/components/admin/admin-dashboard'
 import { Property } from '@/stores/property-store'
@@ -38,6 +39,7 @@ export default function AdminPage() {
   const [adminTab, setAdminTab] = useState('dashboard')
   const [editingProperty, setEditingProperty] = useState<Property | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [formCompleto, setFormCompleto] = useState(false)
 
   const {
     properties: adminProperties,
@@ -126,8 +128,9 @@ export default function AdminPage() {
         body: JSON.stringify(data),
       })
       if (res.ok) {
-        toast.success('Propiedad creada exitosamente')
+        toast.success('Propiedad guardada')
         setShowForm(false)
+        setFormCompleto(false)
         await refreshAll()
         return true
       }
@@ -301,6 +304,7 @@ export default function AdminPage() {
                 className="h-8 text-xs gap-1.5 bg-marca hover:bg-marca-hover"
                 onClick={() => {
                   setEditingProperty(null)
+                  setFormCompleto(false)
                   setShowForm(true)
                 }}
               >
@@ -334,15 +338,24 @@ export default function AdminPage() {
       <main className="flex-1">
         <div className="max-w-7xl mx-auto px-4 py-6">
           {showForm ? (
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
+            <div className="bg-white rounded-xl border border-gray-200 p-5 md:p-6">
+              {!editingProperty && !formCompleto ? (
+                <CargaFacil
+                  onSubmit={handleCreateProperty}
+                  onCancel={() => setShowForm(false)}
+                  onCompleto={() => setFormCompleto(true)}
+                />
+              ) : (
               <PropertyForm
                 property={editingProperty}
                 onSubmit={editingProperty ? handleUpdateProperty : handleCreateProperty}
                 onCancel={() => {
                   setShowForm(false)
                   setEditingProperty(null)
+                  setFormCompleto(false)
                 }}
               />
+              )}
             </div>
           ) : (
             <Tabs value={adminTab} onValueChange={setAdminTab}>
@@ -363,6 +376,7 @@ export default function AdminPage() {
                   className="h-8 text-xs gap-1.5 bg-marca hover:bg-marca-hover sm:hidden"
                   onClick={() => {
                     setEditingProperty(null)
+                    setFormCompleto(false)
                     setShowForm(true)
                   }}
                 >
@@ -383,7 +397,7 @@ export default function AdminPage() {
                   onToggleActive={(p) => { toggleActive(p as never); toast.success('Estado actualizado') }}
                   onToggleFeatured={(p) => { toggleFeatured(p as never); toast.success('Destacado actualizado') }}
                   onViewPublic={(p) => {
-                    window.open(`/#property-${p.id}`, '_blank')
+                    window.open(`/propiedades/${p.slug}`, '_blank')
                   }}
                 />
               </TabsContent>

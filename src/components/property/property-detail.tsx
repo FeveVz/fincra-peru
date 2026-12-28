@@ -1,6 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { usePropertyStore } from '@/stores/property-store'
+import { GitCompareArrows } from 'lucide-react'
 import { LeadDialog } from '@/components/lead/lead-dialog'
 import { Property } from '@/stores/property-store'
 import { TrustScoreWidget } from './trust-score-widget'
@@ -10,6 +13,7 @@ import {
   formatPricePerM2,
   formatPriceDetailed,
   getPropertyTypeLabel,
+  getEstadoComercial,
   parseJSON,
 } from '@/lib/property-utils'
 import {
@@ -40,17 +44,40 @@ interface PropertyDetailProps {
 export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
   const urbanServices = parseJSON<Record<string, string>>(property.urbanServices, {})
   const features = parseJSON<string[]>(property.features, [])
-  const images = parseJSON<string[]>(property.imageGallery, [])
+  const gallery = parseJSON<string[]>(property.imageGallery, [])
+  const images = Array.from(new Set([property.imageUrl, ...gallery].filter(Boolean) as string[]))
+  const estado = getEstadoComercial(property.estado)
   const [contacto, setContacto] = useState(false)
+  const { compareList, toggleCompare } = usePropertyStore()
+  const [montado, setMontado] = useState(false)
+  useEffect(() => setMontado(true), [])
+  const comparando = montado && compareList.some((p) => p.id === property.id)
+  const lleno = montado && compareList.length >= 3 && !comparando
 
   return (
     <div className="min-h-screen">
       {/* Header */}
       <div className="sticky top-0 z-50 bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={onBack} className="gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            Volver
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={onBack} className="gap-2 px-2">
+              <ArrowLeft className="w-4 h-4" />
+              Volver
+            </Button>
+            <Link href="/" className="hidden sm:block" aria-label="MiPropiedad.pe, inicio">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/marca/mipropiedad-horizontal-color.svg" alt="MiPropiedad.pe" className="h-6 w-auto" />
+            </Link>
+          </div>
+          <Button
+            variant={comparando ? 'default' : 'outline'}
+            size="sm"
+            disabled={lleno}
+            onClick={() => toggleCompare(property)}
+            className={`gap-1.5 text-xs ${comparando ? 'bg-marca hover:bg-marca-hover' : ''}`}
+          >
+            <GitCompareArrows className="w-3.5 h-3.5" />
+            {comparando ? 'En el comparador' : lleno ? 'Comparador lleno (3)' : 'Agregar a comparar'}
           </Button>
         </div>
       </div>
@@ -96,6 +123,9 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                 <Badge variant="outline" className="text-xs">
                   {property.operationType === 'venta' ? 'En Venta' : 'En Alquiler'}
                 </Badge>
+                {estado.valor !== 'disponible' && (
+                  <Badge className={`${estado.clase} text-xs`}>{estado.label}</Badge>
+                )}
               </div>
               <h1 className="text-2xl font-bold text-gray-900 mb-2">{property.title}</h1>
               <div className="flex items-center gap-1 text-sm text-gray-500">
@@ -311,13 +341,23 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
               className="flex items-center justify-center gap-2 w-full h-12 rounded-xl bg-marca hover:bg-marca-hover text-white font-semibold text-sm transition-colors"
             >
               <MessageCircle className="w-5 h-5" />
-              Solicitar Asesoría Técnica
+              {estado.valor === 'vendida'
+                ? 'Quiero una propiedad similar'
+                : estado.valor === 'separada'
+                ? 'Avísame si se libera'
+                : 'Solicitar Asesoría Técnica'}
             </button>
             <LeadDialog
               abierto={contacto}
               onCambio={setContacto}
               proyecto={property.title}
-              mensaje={`Propiedad: ${property.title} (Trust Score ${property.trustScore}/100)`}
+              mensaje={
+                estado.valor === 'vendida'
+                  ? `Busca algo similar a: ${property.title} (vendida)`
+                  : estado.valor === 'separada'
+                  ? `Avisar si se libera: ${property.title} (separada)`
+                  : `Propiedad: ${property.title} (Trust Score ${property.trustScore}/100)`
+              }
             />
             <p className="text-[11px] text-gray-400 text-center">
               Se enviará: propiedad &quot;{property.title}&quot; con Trust Score {property.trustScore}/100

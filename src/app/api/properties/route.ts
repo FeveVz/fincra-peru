@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
 
     const row: Record<string, unknown> = {
       title: body.title,
-      slug: body.slug || body.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, ''),
+      slug: body.slug || body.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
       description: body.description,
       operation_type: body.operationType || 'venta',
       property_type: body.propertyType,
@@ -111,12 +111,17 @@ export async function POST(request: NextRequest) {
       featured: body.featured || false,
       active: body.active !== false,
     }
+    if (body.estado) row.estado = body.estado
+    if (body.estado === 'vendida') row.vendida_en = new Date().toISOString()
 
-    const { data, error } = await supabase
-      .from('properties')
-      .insert(row)
-      .select()
-      .single()
+    const crear = () => supabase.from('properties').insert(row).select().single()
+    let { data, error } = await crear()
+    // Si la base aún no tiene la columna «estado», crea sin ella
+    if (error && 'estado' in row && /estado|vendida_en/.test(error.message)) {
+      delete row.estado
+      delete row.vendida_en
+      ;({ data, error } = await crear())
+    }
 
     if (error) {
       console.error('Supabase insert error:', error)

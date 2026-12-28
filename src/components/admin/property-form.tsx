@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { Property } from '@/stores/property-store'
+import { PhotoUploader } from './photo-uploader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -67,6 +68,7 @@ const emptyForm: Record<string, string> = {
   droneVideoUrl: '',
   features: '',
   featured: 'false',
+  estado: 'disponible',
 }
 
 function parsePropertyToForm(property: Property | null): Record<string, string> {
@@ -117,6 +119,7 @@ function parsePropertyToForm(property: Property | null): Record<string, string> 
     droneVideoUrl: property.droneVideoUrl || '',
     features: featuresArr.join(', '),
     featured: property.featured ? 'true' : 'false',
+    estado: property.estado || 'disponible',
   }
 }
 
@@ -133,7 +136,12 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
     if (key === 'title' && !property) {
       setForm((prev) => ({
         ...prev,
-        slug: value.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/g, '-').replace(/-+$/, ''),
+        slug: value
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, ''),
       }))
     }
     // Auto-calc precioM2
@@ -143,6 +151,15 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
       // precioM2 is calculated server-side, no need here
     }
   }
+
+  // Fotos: la primera es la portada; la galería guarda todas en orden
+  const fotos = Array.from(
+    new Set(
+      [form.imageUrl, ...form.imageGallery.split(',')].map((f) => f.trim()).filter(Boolean)
+    )
+  )
+  const cambiarFotos = (nuevas: string[]) =>
+    setForm((prev) => ({ ...prev, imageUrl: nuevas[0] || '', imageGallery: nuevas.join(', ') }))
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -201,6 +218,7 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
       droneVideoUrl: form.droneVideoUrl || null,
       features: JSON.stringify(featuresArr),
       featured: form.featured === 'true',
+      estado: form.estado,
     }
 
     const success = await onSubmit(payload)
@@ -238,11 +256,12 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
       )}
 
       <Tabs defaultValue="basic" className="w-full">
-        <TabsList className="w-full grid grid-cols-4">
-          <TabsTrigger value="basic" className="text-xs">Básico</TabsTrigger>
-          <TabsTrigger value="legal" className="text-xs">Legal / Trust</TabsTrigger>
-          <TabsTrigger value="services" className="text-xs">Servicios / Media</TabsTrigger>
-          <TabsTrigger value="extras" className="text-xs">Extras</TabsTrigger>
+        <TabsList className="w-full grid grid-cols-5">
+          <TabsTrigger value="basic" className="text-xs px-1">Básico</TabsTrigger>
+          <TabsTrigger value="fotos" className="text-xs px-1">Fotos{fotos.length ? ` (${fotos.length})` : ''}</TabsTrigger>
+          <TabsTrigger value="legal" className="text-xs px-1">Legal</TabsTrigger>
+          <TabsTrigger value="services" className="text-xs px-1">Servicios</TabsTrigger>
+          <TabsTrigger value="extras" className="text-xs px-1">Extras</TabsTrigger>
         </TabsList>
 
         {/* BASIC TAB */}
@@ -281,6 +300,18 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
                 </Select>
               </div>
             </div>
+          </div>
+
+          <div className="max-w-xs">
+            <Label>Estado comercial</Label>
+            <Select value={form.estado} onValueChange={(v) => updateField('estado', v)}>
+              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="disponible">Disponible</SelectItem>
+                <SelectItem value="separada">Separada</SelectItem>
+                <SelectItem value="vendida">Vendida</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <Separator />
@@ -455,9 +486,16 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
             </div>
           </div>
 
+        </TabsContent>
+
+        {/* FOTOS TAB */}
+        <TabsContent value="fotos" className="space-y-4 mt-4">
+          <h3 className="text-sm font-semibold text-gray-700">Fotos de la propiedad</h3>
+          <PhotoUploader fotos={fotos} onChange={cambiarFotos} />
+
           <Separator />
 
-          <h3 className="text-sm font-semibold text-gray-700">Imágenes y Multimedia</h3>
+          <h3 className="text-sm font-semibold text-gray-700">Enlaces (opcional)</h3>
           <div>
             <Label>URL Imagen Principal</Label>
             <Input value={form.imageUrl} onChange={(e) => updateField('imageUrl', e.target.value)} placeholder="https://images.unsplash.com/photo-..." className="mt-1" />
@@ -477,11 +515,6 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
             </div>
           </div>
 
-          {form.imageUrl && (
-            <div className="aspect-video rounded-lg overflow-hidden bg-gray-100 max-w-md">
-              <img src={form.imageUrl} alt="Preview" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
-            </div>
-          )}
         </TabsContent>
 
         {/* EXTRAS TAB */}

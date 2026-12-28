@@ -147,3 +147,14 @@ export function calculateClosingCosts(price: number): {
     total: Math.round(total),
   }
 }
+
+// Estado comercial: disponible | separada | vendida
+export function getEstadoComercial(estado?: string | null): {
+  valor: 'disponible' | 'separada' | 'vendida'
+  label: string
+  clase: string
+} {
+  if (estado === 'vendida') return { valor: 'vendida', label: 'Vendida', clase: 'bg-noche text-white' }
+  if (estado === 'separada') return { valor: 'separada', label: 'Separada', clase: 'bg-luz text-noche' }
+  return { valor: 'disponible', label: 'Disponible', clase: 'bg-verificado text-white' }
+}
