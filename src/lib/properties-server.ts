@@ -3,6 +3,13 @@ import type { Property } from '@/stores/property-store'
 
 export const SITE_URL = 'https://mipropiedad.pe'
 
+// Una vendida se muestra 90 días con su sello; después sale de la web
+const DIAS_VENDIDA = 90
+export function vendidaVencida(p: Property): boolean {
+  if (p.estado !== 'vendida' || !p.vendidaEn) return false
+  return Date.now() - new Date(p.vendidaEn).getTime() > DIAS_VENDIDA * 864e5
+}
+
 // Convierte una fila de Supabase (snake_case) al formato de la web (camelCase)
 export function toCamel(row: Record<string, unknown>): Property {
   const out: Record<string, unknown> = {}
@@ -36,7 +43,7 @@ export async function listActiveProperties(): Promise<Property[]> {
       .eq('active', true)
       .order('created_at', { ascending: false })
     if (error || !data) return []
-    return (data as Record<string, unknown>[]).map(toCamel)
+    return (data as Record<string, unknown>[]).map(toCamel).filter((p) => !vendidaVencida(p))
   } catch {
     return []
   }

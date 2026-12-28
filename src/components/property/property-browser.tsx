@@ -4,14 +4,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { usePropertyStore, Property, applyFilters, defaultFilters } from '@/stores/property-store'
 import { HonestPropertyCard } from '@/components/property/honest-property-card'
-import { PropertyComparator } from '@/components/property/property-comparator'
 import { ClosingCalculator } from '@/components/property/closing-calculator'
 import { SmartFilters } from '@/components/property/smart-filters'
 import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FloatingContact } from '@/components/site/floating-contact'
 import { HomeHero } from '@/components/site/home-hero'
-import { GitCompareArrows, Calculator, Building2 } from 'lucide-react'
+import { CompareBar } from '@/components/site/compare-bar'
+import { Calculator, Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 // Filtros que viajan en la URL de /propiedades (se pueden compartir)
@@ -21,6 +21,7 @@ const URL_KEYS: Record<string, keyof typeof defaultFilters> = {
   tipo: 'propertyType',
   legal: 'statusLegal',
   orden: 'sortBy',
+  precio: 'maxPrice',
 }
 
 interface Props {
@@ -46,8 +47,6 @@ export function PropertyBrowser({ initial, variant }: Props) {
     setFilters,
     resetFilters,
     toggleCompare,
-    removeFromCompare,
-    clearCompare,
   } = usePropertyStore()
 
   // Carga: datos del servidor + filtros de la URL
@@ -57,7 +56,7 @@ export function PropertyBrowser({ initial, variant }: Props) {
     if (syncUrl) {
       for (const [param, key] of Object.entries(URL_KEYS)) {
         const v = searchParams.get(param)
-        if (v) (fromUrl as Record<string, unknown>)[key] = v
+        if (v) (fromUrl as Record<string, unknown>)[key] = key === 'maxPrice' ? Number(v) || null : v
       }
     }
     setFilters(fromUrl)
@@ -85,24 +84,13 @@ export function PropertyBrowser({ initial, variant }: Props) {
     [initial]
   )
 
-  const handleCompare = (property: Property) => {
-    toggleCompare(property)
-    if (compareList.length === 0 || (compareList.length < 3 && !compareList.find((p) => p.id === property.id))) {
-      setActiveView('compare')
-    }
-  }
+  const handleCompare = (property: Property) => toggleCompare(property)
 
   const abrirFicha = (property: Property) => router.push(`/propiedades/${property.slug}`)
 
   return (
     <div className="min-h-screen flex flex-col bg-niebla">
       <SiteHeader>
-        {compareList.length > 0 && (
-          <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => setActiveView('compare')}>
-            <GitCompareArrows className="w-3.5 h-3.5" />
-            Comparar ({compareList.length}/3)
-          </Button>
-        )}
         <Button
           variant={activeView === 'calculator' ? 'default' : 'outline'}
           size="sm"
@@ -141,14 +129,6 @@ export function PropertyBrowser({ initial, variant }: Props) {
           </section>
         )}
 
-        {compareList.length > 0 && activeView === 'compare' && (
-          <section className="bg-white border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 py-6">
-              <PropertyComparator properties={compareList} onRemove={removeFromCompare} onClear={clearCompare} />
-            </div>
-          </section>
-        )}
-
         <section className="max-w-7xl mx-auto px-4 py-6">
           <SmartFilters
             filters={filters}
@@ -182,6 +162,7 @@ export function PropertyBrowser({ initial, variant }: Props) {
       </main>
 
       <SiteFooter />
+      <CompareBar />
       <FloatingContact />
     </div>
   )

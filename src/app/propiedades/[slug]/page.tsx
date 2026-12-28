@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import { getPropertyBySlug, listActiveProperties, SITE_URL } from '@/lib/properties-server'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { getPropertyBySlug, listActiveProperties, SITE_URL, vendidaVencida } from '@/lib/properties-server'
 import { formatPrice, formatArea, getPropertyTypeLabel, getEstadoComercial } from '@/lib/property-utils'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FichaCliente } from './ficha-cliente'
+import { CompareBar } from '@/components/site/compare-bar'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,6 +32,8 @@ export default async function FichaPage({ params }: Params) {
   const { slug } = await params
   const property = await getPropertyBySlug(slug)
   if (!property) notFound()
+  // Vendida hace más de 90 días: lleva a las propiedades de su distrito
+  if (vendidaVencida(property)) permanentRedirect(`/propiedades?distrito=${encodeURIComponent(property.district)}`)
 
   // Otras propiedades: primero del mismo distrito
   const todas = await listActiveProperties()
@@ -100,6 +103,7 @@ export default async function FichaPage({ params }: Params) {
       )}
 
       <SiteFooter />
+      <CompareBar />
     </div>
   )
 }

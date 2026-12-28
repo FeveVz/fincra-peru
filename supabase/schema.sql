@@ -42,6 +42,7 @@ create table if not exists public.properties (
   featured boolean not null default false,
   active boolean not null default true,
   estado text not null default 'disponible' check (estado in ('disponible', 'separada', 'vendida')),
+  vendida_en timestamptz,
   views integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

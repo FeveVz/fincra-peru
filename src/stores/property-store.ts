@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 
 export interface Property {
   id: string
@@ -42,6 +43,7 @@ export interface Property {
   active: boolean
   // disponible | separada | vendida (columna opcional en la base)
   estado?: string
+  vendidaEn?: string | null
   views: number
   createdAt: string
   updatedAt: string
@@ -66,6 +68,7 @@ interface PropertyStore {
     sortBy: string
     search: string
     minTrust: number | null
+    maxPrice: number | null
   }
   
   // Active view
@@ -91,10 +94,11 @@ export const defaultFilters = {
   statusLegal: 'all',
   sortBy: 'trust_desc',
   search: '',
-  minTrust: null,
+  minTrust: null as number | null,
+  maxPrice: null as number | null,
 }
 
-export const usePropertyStore = create<PropertyStore>((set, get) => ({
+export const usePropertyStore = create<PropertyStore>()(persist((set, get) => ({
   properties: [],
   filteredProperties: [],
   selectedProperty: null,
@@ -138,6 +142,10 @@ export const usePropertyStore = create<PropertyStore>((set, get) => ({
   },
   clearCompare: () => set({ compareList: [] }),
   getCompareCount: () => get().compareList.length,
+}), {
+  // Solo el comparador se guarda en el navegador: sigue al pasar de una ficha a otra
+  name: 'mp-comparar',
+  partialize: (s) => ({ compareList: s.compareList }),
 }))
 
 export function applyFilters(properties: Property[], filters: typeof defaultFilters) {
@@ -165,6 +173,9 @@ export function applyFilters(properties: Property[], filters: typeof defaultFilt
       )
       return words.every((w) => hay.includes(w))
     })
+  }
+  if (filters.maxPrice) {
+    result = result.filter((p) => p.price <= (filters.maxPrice ?? Infinity))
   }
   if (filters.minTrust) {
     result = result.filter((p) => p.trustScore >= (filters.minTrust ?? 0))

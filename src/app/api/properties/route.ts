@@ -112,12 +112,14 @@ export async function POST(request: NextRequest) {
       active: body.active !== false,
     }
     if (body.estado) row.estado = body.estado
+    if (body.estado === 'vendida') row.vendida_en = new Date().toISOString()
 
     const crear = () => supabase.from('properties').insert(row).select().single()
     let { data, error } = await crear()
     // Si la base aún no tiene la columna «estado», crea sin ella
-    if (error && 'estado' in row && /estado/.test(error.message)) {
+    if (error && 'estado' in row && /estado|vendida_en/.test(error.message)) {
       delete row.estado
+      delete row.vendida_en
       ;({ data, error } = await crear())
     }
 

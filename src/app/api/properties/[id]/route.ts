@@ -84,15 +84,26 @@ export async function PUT(
     if (body.features !== undefined) row.features = body.features || '[]'
     if (body.featured !== undefined) row.featured = body.featured
     if (body.active !== undefined) row.active = body.active
-    if (body.estado !== undefined) row.estado = body.estado
+    if (body.estado !== undefined) {
+      row.estado = body.estado
+      // Fecha de venta: arranca los 90 días con el sello «Vendida»
+      if (body.estado === 'vendida') {
+        const { data: antes } = await supabase.from('properties').select('*').eq('id', id).maybeSingle()
+        const previo = antes as Record<string, unknown> | null
+        if (previo && 'vendida_en' in previo && (previo.estado !== 'vendida' || !previo.vendida_en)) row.vendida_en = new Date().toISOString()
+      } else {
+        row.vendida_en = null
+      }
+    }
 
     row.updated_at = new Date().toISOString()
 
     const guardar = () => supabase.from('properties').update(row).eq('id', id).select().single()
     let { data, error } = await guardar()
     // Si la base aún no tiene la columna «estado», guarda lo demás
-    if (error && 'estado' in row && /estado/.test(error.message)) {
+    if (error && 'estado' in row && /estado|vendida_en/.test(error.message)) {
       delete row.estado
+      delete row.vendida_en
       ;({ data, error } = await guardar())
     }
 
