@@ -20,7 +20,7 @@ export type PuntoPropiedad = {
 type Capa = 'propiedades' | 'universidades' | 'comercio' | 'carreteras'
 const CAPAS: { id: Capa; t: string; color: string; I: typeof Home }[] = [
   { id: 'propiedades', t: 'Propiedades', color: '#1D3A9E', I: Home },
-  { id: 'universidades', t: 'Universidades', color: '#1F9D61', I: GraduationCap },
+  { id: 'universidades', t: 'Universidades e institutos', color: '#1F9D61', I: GraduationCap },
   { id: 'comercio', t: 'Comercio', color: '#C2410C', I: ShoppingBag },
   { id: 'carreteras', t: 'Carreteras', color: '#0E1A3D', I: Route },
 ]
