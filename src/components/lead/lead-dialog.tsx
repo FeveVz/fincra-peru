@@ -23,9 +23,22 @@ type Props = {
   onCambio: (abierto: boolean) => void
   proyecto?: string
   mensaje?: string
+  // Para usar el mismo formulario como «alerta de búsqueda» u otros pedidos
+  titulo?: string
+  descripcion?: string
+  textoBoton?: string
+  gracias?: string
+  extra?: Record<string, string>
 }
 
-export function LeadDialog({ abierto, onCambio, proyecto = '', mensaje = '' }: Props) {
+export function LeadDialog({
+  abierto, onCambio, proyecto = '', mensaje = '',
+  titulo = 'Solicitar asesoría técnica',
+  descripcion = 'Déjanos tu nombre y celular y un asesor te llama.',
+  textoBoton = 'Quiero que me llamen',
+  gracias = 'Un asesor te llama en breve.',
+  extra,
+}: Props) {
   const [nombre, setNombre] = useState('')
   const [telefono, setTelefono] = useState('')
   const [trampa, setTrampa] = useState('')
@@ -43,7 +56,7 @@ export function LeadDialog({ abierto, onCambio, proyecto = '', mensaje = '' }: P
       const r = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, telefono, proyecto, mensaje, empresa: trampa, pagina: window.location.href, utm: leerUtm() }),
+        body: JSON.stringify({ nombre, telefono, proyecto, mensaje, extra, empresa: trampa, pagina: window.location.href, utm: leerUtm() }),
       })
       const data = await r.json().catch(() => ({}))
       if (!r.ok) {
@@ -65,14 +78,14 @@ export function LeadDialog({ abierto, onCambio, proyecto = '', mensaje = '' }: P
             <DialogTitle className="sr-only">Datos recibidos</DialogTitle>
             <CheckCircle2 className="w-10 h-10 text-verificado mx-auto mb-2" />
             <p className="font-semibold text-gray-900">Listo, {nombre.trim().split(' ')[0]}.</p>
-            <p className="text-sm text-gray-500 mt-1">Un asesor te llama en breve.</p>
+            <p className="text-sm text-gray-500 mt-1">{gracias}</p>
           </div>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Solicitar asesoría técnica</DialogTitle>
+              <DialogTitle>{titulo}</DialogTitle>
               <DialogDescription>
-                Déjanos tu nombre y celular y un asesor te llama.
+                {descripcion}
                 {proyecto ? ` Propiedad: ${proyecto}.` : ''}
               </DialogDescription>
             </DialogHeader>
@@ -83,7 +96,7 @@ export function LeadDialog({ abierto, onCambio, proyecto = '', mensaje = '' }: P
               <input type="text" tabIndex={-1} autoComplete="off" value={trampa} onChange={e => setTrampa(e.target.value)} className="hidden" aria-hidden="true" name="empresa" />
               {error && <p className="text-sm text-red-500">{error}</p>}
               <Button type="submit" disabled={estado === 'enviando'} className="w-full h-12 text-base font-semibold bg-marca hover:bg-marca-hover">
-                {estado === 'enviando' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Quiero que me llamen'}
+                {estado === 'enviando' ? <Loader2 className="w-4 h-4 animate-spin" /> : textoBoton}
               </Button>
               <p className="text-[11px] text-gray-500 text-center">Sin compromiso. Solo usamos tus datos para darte la información que pides.</p>
             </form>

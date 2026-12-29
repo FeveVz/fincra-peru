@@ -1,33 +1,8 @@
 import { NextResponse } from 'next/server'
+import { leerOSM, type Elemento } from '@/lib/capas-osm'
 
 // Capas del mapa de Ica desde OpenStreetMap (Overpass). Se guarda 1 día en caché.
 export const revalidate = 86400
-
-const AREA = 'area["ISO3166-2"="PE-ICA"]->.ica;'
-const CONSULTA = `[out:json][timeout:60];${AREA}
-(
-  nwr["amenity"~"^(university|college)$"](area.ica);
-)->.uni;
-(
-  nwr["shop"~"^(mall|supermarket|department_store)$"](area.ica);
-  nwr["amenity"="marketplace"](area.ica);
-)->.com;
-way["highway"~"^(motorway|trunk|primary)$"](area.ica)->.vias;
-.uni out center tags;
-.com out center tags;
-.vias out geom tags;`
-
-const SERVIDORES = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
-
-type Elemento = {
-  type: string
-  id: number
-  lat?: number
-  lon?: number
-  center?: { lat: number; lon: number }
-  geometry?: { lat: number; lon: number }[]
-  tags?: Record<string, string>
-}
 
 function punto(e: Elemento, capa: string) {
   const lat = e.lat ?? e.center?.lat
@@ -59,22 +34,11 @@ function simplificar(pts: number[][], tol = 0.0004): number[][] {
 const r = (n: number) => Math.round(n * 1e5) / 1e5
 
 export async function GET() {
-  let datos: { elements: Elemento[] } | null = null
-  for (const url of SERVIDORES) {
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        body: new URLSearchParams({ data: CONSULTA }),
-        headers: { 'User-Agent': 'MiPropiedad.pe mapa de Ica' },
-        next: { revalidate: 86400 },
-      })
-      if (res.ok) { datos = await res.json(); break }
-    } catch { /* prueba el siguiente */ }
-  }
-  if (!datos) return NextResponse.json({ error: 'No se pudo leer OpenStreetMap' }, { status: 502 })
+  const elementos = await leerOSM()
+  if (!elementos) return NextResponse.json({ error: 'No se pudo leer OpenStreetMap' }, { status: 502 })
 
   const universidades: unknown[] = [], comercio: unknown[] = [], carreteras: unknown[] = []
-  for (const e of datos.elements) {
+  for (const e of elementos) {
     const t = e.tags ?? {}
     if (t.highway && e.geometry) {
       carreteras.push({

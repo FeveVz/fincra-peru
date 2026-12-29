@@ -58,12 +58,15 @@ interface PropertyStore {
   
   // Comparison
   compareList: Property[]
+  // Favoritas (se guardan en el navegador, sin cuenta)
+  favoritos: Property[]
   
   // Filters
   filters: {
     department: string
     district: string
     propertyType: string
+    operation: string
     statusLegal: string
     sortBy: string
     search: string
@@ -82,6 +85,7 @@ interface PropertyStore {
   resetFilters: () => void
   setFilters: (partial: Partial<typeof defaultFilters>) => void
   toggleCompare: (property: Property) => void
+  toggleFavorito: (property: Property) => void
   removeFromCompare: (id: string) => void
   clearCompare: () => void
   getCompareCount: () => number
@@ -91,6 +95,7 @@ export const defaultFilters = {
   department: 'all',
   district: 'all',
   propertyType: 'all',
+  operation: 'all',
   statusLegal: 'all',
   sortBy: 'trust_desc',
   search: '',
@@ -104,6 +109,7 @@ export const usePropertyStore = create<PropertyStore>()(persist((set, get) => ({
   selectedProperty: null,
   isLoading: false,
   compareList: [],
+  favoritos: [],
   filters: defaultFilters,
   activeView: 'grid',
   
@@ -137,15 +143,19 @@ export const usePropertyStore = create<PropertyStore>()(persist((set, get) => ({
       set({ compareList: [...compareList, property] })
     }
   },
+  toggleFavorito: (property) => {
+    const { favoritos } = get()
+    set({ favoritos: favoritos.some((p) => p.id === property.id) ? favoritos.filter((p) => p.id !== property.id) : [property, ...favoritos].slice(0, 50) })
+  },
   removeFromCompare: (id) => {
     set({ compareList: get().compareList.filter((p) => p.id !== id) })
   },
   clearCompare: () => set({ compareList: [] }),
   getCompareCount: () => get().compareList.length,
 }), {
-  // Solo el comparador se guarda en el navegador: sigue al pasar de una ficha a otra
+  // Comparador y favoritas se guardan en el navegador: siguen al pasar de una ficha a otra
   name: 'mp-comparar',
-  partialize: (s) => ({ compareList: s.compareList }),
+  partialize: (s) => ({ compareList: s.compareList, favoritos: s.favoritos }),
 }))
 
 export function applyFilters(properties: Property[], filters: typeof defaultFilters) {
@@ -159,6 +169,9 @@ export function applyFilters(properties: Property[], filters: typeof defaultFilt
   }
   if (filters.propertyType && filters.propertyType !== 'all') {
     result = result.filter((p) => p.propertyType === filters.propertyType)
+  }
+  if (filters.operation && filters.operation !== 'all') {
+    result = result.filter((p) => (p.operationType || 'venta') === filters.operation)
   }
   if (filters.statusLegal && filters.statusLegal !== 'all') {
     result = result.filter((p) => p.statusLegal === filters.statusLegal)

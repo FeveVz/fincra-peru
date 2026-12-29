@@ -42,6 +42,7 @@ interface Props {
 export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
   const [paso, setPaso] = useState(0)
   const [fotos, setFotos] = useState<string[]>([])
+  const [operacion, setOperacion] = useState<'venta' | 'alquiler'>('venta')
   const [tipo, setTipo] = useState('')
   const [distrito, setDistrito] = useState('')
   const [direccion, setDireccion] = useState('')
@@ -58,7 +59,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
   const [error, setError] = useState('')
 
   const conCuartos = tipo === 'casa' || tipo === 'departamento'
-  const tituloAuto = `${nombreTipo(tipo)}${area ? ` de ${area} m²` : ''}${distrito ? ` en ${distrito}` : ''}`
+  const tituloAuto = `${nombreTipo(tipo)}${operacion === 'alquiler' ? ' en alquiler' : ''}${area ? ` de ${area} m²` : ''}${distrito ? ` en ${distrito}` : ''}`
 
   const faltaEn = (p: number): string => {
     if (p === 0 && fotos.length === 0) return 'Sube al menos 1 foto'
@@ -97,7 +98,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
       slug: `${title}-${Date.now().toString(36).slice(-4)}`
         .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
       description: descripcion,
-      operationType: 'venta',
+      operationType: operacion,
       propertyType: tipo,
       department: 'Ica',
       province: PROVINCIA[distrito] ?? 'Ica',
@@ -148,6 +149,17 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
       {paso === 1 && (
         <div className="space-y-6">
           <div>
+            <span className={tit}>¿Se vende o se alquila?</span>
+            <div className="grid grid-cols-2 gap-2.5">
+              {(['venta', 'alquiler'] as const).map((o) => (
+                <button key={o} type="button" onClick={() => setOperacion(o)}
+                  className={`h-12 rounded-xl border-2 text-base font-bold ${operacion === o ? 'border-marca bg-marca/5 text-marca' : 'border-gray-200 text-noche'}`}>
+                  {o === 'venta' ? 'Se vende' : 'Se alquila'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
             <span className={tit}>¿Qué es?</span>
             <div className="grid grid-cols-2 gap-2.5">
               {TIPOS.map((t) => (
@@ -188,11 +200,11 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
               <input inputMode="decimal" value={area} onChange={(e) => setArea(e.target.value.replace(/[^\d.]/g, ''))} placeholder="200" className={caja} />
             </label>
             <label className="block">
-              <span className={tit}>Precio (S/)</span>
+              <span className={tit}>{operacion === 'alquiler' ? 'Alquiler al mes (S/)' : 'Precio (S/)'}</span>
               <input inputMode="numeric" value={precio} onChange={(e) => setPrecio(e.target.value.replace(/\D/g, ''))} placeholder="85000" className={caja} />
             </label>
           </div>
-          {Number(area) > 0 && Number(precio) > 0 && (
+          {operacion === 'venta' && Number(area) > 0 && Number(precio) > 0 && (
             <p className="text-sm text-gray-600 -mt-3">Sale a <b className="text-noche">S/ {Math.round(Number(precio) / Number(area)).toLocaleString('es-PE')} por m²</b></p>
           )}
           {conCuartos && (
@@ -228,7 +240,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {fotos[0] && <img src={fotos[0]} alt="" className="w-20 h-20 rounded-lg object-cover" />}
             <div className="text-sm">
-              <b className="text-noche text-base">S/ {Number(precio).toLocaleString('es-PE')}</b>
+              <b className="text-noche text-base">S/ {Number(precio).toLocaleString('es-PE')}{operacion === 'alquiler' ? ' al mes' : ''}</b>
               <p className="text-gray-600">{nombreTipo(tipo)} · {area} m² · {distrito}</p>
               <p className="text-gray-500">{fotos.length} fotos · {papeles}</p>
             </div>

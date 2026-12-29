@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { INDEXAR } from "@/lib/indexar";
 
 // Tipografía de marca: Figtree (OFL), variable 300–900
 const figtree = localFont({
@@ -13,44 +14,33 @@ const figtree = localFont({
   display: "swap",
 });
 
+const TITULO = "Terrenos, casas y departamentos en venta en Ica | MiPropiedad.pe";
+const DESCRIPCION =
+  "Compara con calma, elige con alma. Terrenos, casas y departamentos en venta en el departamento de Ica, con ficha técnica, estado legal, precio por m² y comparador.";
+
 export const metadata: Metadata = {
-  title: "MiPropiedad.pe — Compara con calma, elige con alma.",
-  description:
-    "Plataforma inmobiliaria peruana con fichas técnicas honestas, Trust Score de verificación legal, comparador de propiedades y calculadora de cierre. Sin publicidad engañosa. Solo datos duros. Ica, Perú.",
-  keywords: [
-    "inmuebles Perú",
-    "terrenos Ica",
-    "casas Lima",
-    "trust score inmobiliario",
-    "comparador propiedades",
-    "ficha técnica inmobiliaria",
-    "propiedades saneadas",
-    "terrenos saneados Ica",
-    "inversión inmobiliaria Perú",
-    "calculadora cierre inmobiliario",
-    "precio metro cuadrado Perú",
-    "verificación legal inmueble",
-  ],
+  metadataBase: new URL("https://mipropiedad.pe"),
+  title: TITULO,
+  description: DESCRIPCION,
   authors: [{ name: "MiPropiedad.pe" }],
   icons: {
     icon: "/icon.svg",
   },
   openGraph: {
-    title: "MiPropiedad.pe — Compara con calma, elige con alma.",
-    description:
-      "Plataforma inmobiliaria que prioriza la transparencia. Fichas técnicas honestas con Trust Score de verificación legal.",
+    title: TITULO,
+    description: DESCRIPCION,
     siteName: "MiPropiedad.pe",
     type: "website",
     locale: "es_PE",
   },
   twitter: {
     card: "summary_large_image",
-    title: "MiPropiedad.pe — Compara con calma, elige con alma.",
-    description:
-      "Fichas técnicas honestas, Trust Score de verificación legal, comparador de propiedades.",
+    title: TITULO,
+    description: DESCRIPCION,
   },
+  // Mientras la web se termina, Google no la indexa (ver src/lib/indexar.ts)
   robots: {
-    index: true,
+    index: INDEXAR,
     follow: true,
   },
 };

@@ -2,9 +2,8 @@ import Link from 'next/link'
 import { BRAND } from '@/lib/brand'
 import { MENU } from './menu'
 import { MenuMovil } from './menu-movil'
-import { ContactoBoton } from './contacto-boton'
 
-// Encabezado común: logo, menú y «Publica tu propiedad» (va a CierraLead)
+// Encabezado común: logo, menú y «Publica tu propiedad» (página /publica, que entra a CierraLead)
 export function SiteHeader({ children }: { children?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
@@ -22,11 +21,12 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
         </nav>
         <div className="flex items-center gap-2">
           {children}
-          <ContactoBoton
-            texto="Publica tu propiedad"
-            mensaje="Quiero publicar mi propiedad en MiPropiedad.pe"
+          <Link
+            href="/publica"
             className="hidden lg:inline-flex h-10 items-center px-4 rounded-lg border-[1.5px] border-marca text-marca text-sm font-bold hover:bg-marca hover:text-white transition-colors"
-          />
+          >
+            Publica tu propiedad
+          </Link>
           <MenuMovil />
         </div>
       </div>

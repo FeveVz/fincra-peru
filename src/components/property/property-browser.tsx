@@ -11,6 +11,7 @@ import { SiteFooter } from '@/components/site/site-footer'
 import { FloatingContact } from '@/components/site/floating-contact'
 import { HomeHero } from '@/components/site/home-hero'
 import { CompareBar } from '@/components/site/compare-bar'
+import { BotonAlerta } from '@/components/site/boton-alerta'
 import { Calculator, Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -19,6 +20,7 @@ const URL_KEYS: Record<string, keyof typeof defaultFilters> = {
   q: 'search',
   distrito: 'district',
   tipo: 'propertyType',
+  operacion: 'operation',
   legal: 'statusLegal',
   orden: 'sortBy',
   precio: 'maxPrice',
@@ -109,7 +111,7 @@ export function PropertyBrowser({ initial, variant }: Props) {
           <section className="bg-noche">
             <div className="max-w-7xl mx-auto px-4 py-8">
               <h1 className="text-2xl md:text-4xl font-bold text-white tracking-tight">
-                Propiedades en venta en Ica
+                Propiedades {filters.operation === 'alquiler' ? 'en alquiler' : filters.operation === 'venta' ? 'en venta' : 'en venta y alquiler'} en Ica
               </h1>
               <p className="text-sm text-white/70 mt-2 max-w-2xl">
                 Terrenos, casas, departamentos y locales con ficha técnica, estado legal y precio por m².
@@ -137,6 +139,22 @@ export function PropertyBrowser({ initial, variant }: Props) {
             totalResults={list.length}
             districts={districts}
           />
+
+          {/* Alerta con los filtros puestos: entra a CierraLead */}
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl bg-white border border-gray-200 px-4 py-3">
+            <p className="text-sm text-gray-600 flex-1">¿No encuentras lo que buscas? Te avisamos cuando se publique, sin crear cuenta.</p>
+            <BotonAlerta
+              criterios={{
+                operacion: filters.operation !== 'all' ? filters.operation : undefined,
+                tipo: filters.propertyType !== 'all' ? filters.propertyType : undefined,
+                distrito: filters.district !== 'all' ? filters.district : undefined,
+                precioMax: filters.maxPrice,
+                texto: filters.search || undefined,
+              }}
+              texto="Crear alerta con esta búsqueda"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg font-bold text-sm bg-marca text-white hover:bg-marca-hover"
+            />
+          </div>
 
           {list.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-6">

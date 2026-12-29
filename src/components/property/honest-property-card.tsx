@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Property } from '@/stores/property-store'
+import { BotonFavorito } from './boton-favorito'
 import { TrustScoreWidget } from './trust-score-widget'
 import {
   formatPrice,
@@ -47,6 +48,7 @@ export function HonestPropertyCard({
   const statusColor = getStatusLegalColor(property.statusLegal)
   const comparisonPercent = property.comparisonMarket ?? 0
   const estado = getEstadoComercial(property.estado)
+  const alquiler = property.operationType === 'alquiler'
 
   return (
     <Card
@@ -146,12 +148,12 @@ export function HonestPropertyCard({
         {/* Hard Data Grid */}
         <div className="grid grid-cols-2 gap-2 mb-3">
           <div className="bg-gray-50 rounded-lg p-2">
-            <p className="text-[10px] text-gray-400 uppercase font-medium">Precio Total</p>
+            <p className="text-[10px] text-gray-400 uppercase font-medium">{alquiler ? 'Alquiler al mes' : 'Precio Total'}</p>
             <p className="text-sm font-bold text-gray-900">{formatPrice(property.price)}</p>
           </div>
           <div className="bg-gray-50 rounded-lg p-2">
-            <p className="text-[10px] text-gray-400 uppercase font-medium">Precio/m²</p>
-            <p className="text-sm font-bold text-gray-900">{formatPricePerM2(property.precioM2)}</p>
+            <p className="text-[10px] text-gray-400 uppercase font-medium">{alquiler ? 'Operación' : 'Precio/m²'}</p>
+            <p className="text-sm font-bold text-gray-900">{alquiler ? 'En alquiler' : formatPricePerM2(property.precioM2)}</p>
           </div>
         </div>
 
@@ -242,6 +244,7 @@ export function HonestPropertyCard({
             <GitCompareArrows className="w-3.5 h-3.5 mr-1.5" />
             {isComparing ? 'Comparando' : 'Comparar'}
           </Button>
+          <BotonFavorito property={property} />
         </div>
       </div>
     </Card>

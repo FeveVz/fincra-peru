@@ -1,4 +1,4 @@
-import { listActiveProperties } from '@/lib/properties-server'
+import { listActiveProperties, SITE_URL } from '@/lib/properties-server'
 import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FloatingContact } from '@/components/site/floating-contact'
@@ -17,8 +17,31 @@ export default async function HomePage() {
     .sort((a, b) => Number(b.featured) - Number(a.featured))
     .slice(0, 3)
 
+  // Quiénes somos, para Google y los asistentes de IA
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organizacion`,
+      name: 'MiPropiedad.pe',
+      url: SITE_URL,
+      logo: `${SITE_URL}/marca/mipropiedad-horizontal-color.svg`,
+      slogan: 'Compara con calma, elige con alma.',
+      areaServed: { '@type': 'AdministrativeArea', name: 'Departamento de Ica, Perú' },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'MiPropiedad.pe',
+      url: SITE_URL,
+      inLanguage: 'es-PE',
+      publisher: { '@id': `${SITE_URL}/#organizacion` },
+    },
+  ]
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <SiteHeader />
       <main className="flex-1">
         <HeroBuscador distritos={distritos} />
