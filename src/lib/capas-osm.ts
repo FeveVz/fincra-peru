@@ -57,9 +57,9 @@ export const lugaresIca = unstable_cache(
       if (t.highway || !t.name || lat == null || lon == null) continue
       lugares.push({ nombre: t.name, tipo: t.amenity === 'university' || t.amenity === 'college' ? 'universidad' : 'comercio', lat, lon })
     }
-    return { fecha: new Date().toISOString().slice(0, 10), lugares }
+    return { fecha: new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Lima' }), lugares }
   },
-  ['osm-lugares-ica-v1'],
+  ['osm-lugares-ica-v2'],
   { revalidate: 86400 },
 )
 

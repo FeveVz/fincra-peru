@@ -34,7 +34,7 @@ export function preguntasZona(distrito: string, tipo: TipoZona | null, lista: Pr
     const r = resumenM2(lista)
     if (r) qs.push({
       q: `¿Cuánto cuesta el m² de ${tipo.uno} en ${distrito}, Ica?`,
-      a: `En ${r.n === 1 ? `el ${tipo.uno} publicado` : `los ${r.n} ${tipo.varios} publicados`} en MiPropiedad.pe, el precio promedio es ${soles(r.prom)} por m²${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es el precio que pide el vendedor, no el precio final de venta.`,
+      a: `En ${r.n === 1 ? `el ${tipo.uno} publicado` : `los ${r.n} ${tipo.varios} publicados`} en MiPropiedad.pe, el precio ${r.n === 1 ? 'es' : 'promedio es'} ${soles(r.prom)} por m²${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es el precio que pide el vendedor, no el precio final de venta.`,
     })
   } else {
     // Sin mezclar tipos: un terreno y un departamento no se comparan por m²
@@ -49,14 +49,14 @@ export function preguntasZona(distrito: string, tipo: TipoZona | null, lista: Pr
     qs.push({
       q: `¿Hay universidades o institutos cerca de ${distrito}?`,
       a: u
-        ? `Sí. A menos de ${RADIO_KM} km del centro de ${distrito} hay ${u} ${u === 1 ? 'universidad o instituto' : 'universidades o institutos'} registrados en OpenStreetMap, como ${cerca.uni.slice(0, 3).map((l) => l.nombre).join(', ')}. Datos consultados el ${cerca.fecha}.`
+        ? `Sí. A menos de ${RADIO_KM} km del centro de ${distrito} hay ${u} ${u === 1 ? 'universidad o instituto registrado' : 'universidades o institutos registrados'} en OpenStreetMap, como ${cerca.uni.slice(0, 3).map((l) => l.nombre).join(', ')}. Datos consultados el ${cerca.fecha}.`
         : `En OpenStreetMap no aparecen universidades ni institutos a menos de ${RADIO_KM} km del centro de ${distrito} (consulta del ${cerca.fecha}).`,
     })
     const c = cerca.com.length
     qs.push({
       q: `¿Qué comercio hay cerca de ${distrito}?`,
       a: c
-        ? `A menos de ${RADIO_KM} km del centro de ${distrito} hay ${c} ${c === 1 ? 'punto de comercio' : 'puntos de comercio'} (centros comerciales, supermercados y mercados) registrados en OpenStreetMap, como ${cerca.com.slice(0, 3).map((l) => l.nombre).join(', ')}. Datos consultados el ${cerca.fecha}.`
+        ? `A menos de ${RADIO_KM} km del centro de ${distrito} hay ${c} ${c === 1 ? 'punto de comercio' : 'puntos de comercio'} (centros comerciales, supermercados y mercados) ${c === 1 ? 'registrado' : 'registrados'} en OpenStreetMap, como ${cerca.com.slice(0, 3).map((l) => l.nombre).join(', ')}. Datos consultados el ${cerca.fecha}.`
         : `En OpenStreetMap no aparecen centros comerciales, supermercados ni mercados a menos de ${RADIO_KM} km del centro de ${distrito} (consulta del ${cerca.fecha}).`,
     })
   }
@@ -135,7 +135,7 @@ export function PaginaZona({
                 : `Todavía no hay ${tipo ? tipo.varios : 'propiedades'} publicados en ${distrito}.`}
             </p>
             <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl">
-              <Dato valor={String(lista.length)} texto="publicadas" />
+              <Dato valor={String(lista.length)} texto={lista.length === 1 ? 'publicada' : 'publicadas'} />
               <Dato valor={r ? soles(r.prom) : '—'} texto={tipo ? 'por m², promedio pedido' : `por m² en ${tipoM2.varios}, promedio pedido`} />
               <Dato valor={cerca ? String(cerca.uni.length) : '—'} texto={`universidades e institutos a ${RADIO_KM} km`} />
               <Dato valor={cerca ? String(cerca.com.length) : '—'} texto={`puntos de comercio a ${RADIO_KM} km`} />
