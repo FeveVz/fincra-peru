@@ -1,18 +1,35 @@
 import type { MetadataRoute } from 'next'
 import { listActiveProperties, SITE_URL } from '@/lib/properties-server'
+import { INDEXAR, esDemo } from '@/lib/indexar'
+import { DISTRITOS_ICA, TIPOS_ZONA, slugZona } from '@/lib/zonas'
 
 export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const properties = await listActiveProperties()
+  // Mientras la web se termina, el mapa del sitio va vacío
+  if (!INDEXAR) return []
+  const properties = (await listActiveProperties()).filter((p) => !esDemo(p.slug))
+  // Solo zonas y zona+tipo que tienen publicaciones (las vacías no se indexan)
+  const zonas: MetadataRoute.Sitemap = []
+  for (const d of new Set([...DISTRITOS_ICA, ...properties.map((p) => p.district)])) {
+    const deZona = properties.filter((p) => p.district === d)
+    if (!deZona.length) continue
+    zonas.push({ url: `${SITE_URL}/ica/${slugZona(d)}`, changeFrequency: 'daily', priority: 0.8 })
+    for (const t of TIPOS_ZONA) {
+      if (deZona.some((p) => p.propertyType === t.v)) zonas.push({ url: `${SITE_URL}/ica/${slugZona(d)}/${t.slug}`, changeFrequency: 'daily', priority: 0.8 })
+    }
+  }
   return [
     { url: SITE_URL, changeFrequency: 'daily', priority: 1 },
     { url: `${SITE_URL}/propiedades`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${SITE_URL}/ica`, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${SITE_URL}/ica/mapa`, changeFrequency: 'weekly', priority: 0.6 },
+    ...zonas,
     ...properties.map((p) => ({
       url: `${SITE_URL}/propiedades/${p.slug}`,
       lastModified: p.updatedAt ? new Date(p.updatedAt) : undefined,
       changeFrequency: 'weekly' as const,
-      priority: p.estado === 'vendida' ? 0.3 : 0.8,
+      priority: p.estado === 'vendida' ? 0.3 : 0.7,
     })),
   ]
 }

@@ -4,6 +4,7 @@ import { Search, Landmark, GraduationCap, Route, ShoppingBag, Palmtree, Triangle
 import type { Property } from '@/stores/property-store'
 import { VentanaPaso } from './ventana-paso'
 import { ContactoBoton } from '@/components/site/contacto-boton'
+import { slugZona } from '@/lib/zonas'
 
 const btn = 'inline-flex items-center justify-center h-11 px-5 rounded-xl font-bold text-sm transition-colors'
 const btnAzul = `${btn} bg-marca text-white hover:bg-marca-hover`
@@ -154,7 +155,7 @@ export function Zonas({ lista }: { lista: Property[] }) {
           {zonas.map(([d, z]) => {
             const prom = z.m2.length ? Math.round(z.m2.reduce((a, b) => a + b, 0) / z.m2.length) : null
             return (
-              <Link key={d} href={`/propiedades?distrito=${encodeURIComponent(d)}`} className="rounded-xl border-[1.5px] border-gray-200 p-4 md:p-5 hover:border-marca">
+              <Link key={d} href={`/ica/${slugZona(d)}`} className="rounded-xl border-[1.5px] border-gray-200 p-4 md:p-5 hover:border-marca">
                 <h3 className="font-bold text-noche">{d}</h3>
                 <p className="text-[22px] font-bold text-noche mt-2.5">{prom ? `S/ ${prom.toLocaleString('es-PE')}` : 'S/ —'}</p>
                 <p className="text-xs text-gray-500">por m², promedio publicado</p>

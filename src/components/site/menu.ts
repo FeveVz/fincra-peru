@@ -2,7 +2,7 @@
 export const MENU = [
   { texto: 'Propiedades', href: '/propiedades' },
   { texto: 'Mapa de Ica', href: '/ica/mapa' },
-  { texto: 'Zonas', href: '/#zonas' },
+  { texto: 'Zonas', href: '/ica' },
   { texto: 'Cómo comprar', href: '/#pasos' },
   { texto: 'Comparar', href: '/comparar' },
 ]

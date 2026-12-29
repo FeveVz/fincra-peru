@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getPropertyBySlug, listActiveProperties, SITE_URL, vendidaVencida } from '@/lib/properties-server'
+import { INDEXAR, esDemo } from '@/lib/indexar'
+import { slugZona, TIPOS_ZONA } from '@/lib/zonas'
 import { formatPrice, formatArea, getPropertyTypeLabel, getEstadoComercial } from '@/lib/property-utils'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FichaCliente } from './ficha-cliente'
@@ -24,6 +26,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: url },
+    // Las de muestra nunca se indexan
+    robots: { index: INDEXAR && !esDemo(p.slug), follow: true },
     openGraph: { title, description, url, type: 'website', locale: 'es_PE', siteName: 'MiPropiedad.pe', images: img ? [img] : undefined },
   }
 }
@@ -33,7 +37,7 @@ export default async function FichaPage({ params }: Params) {
   const property = await getPropertyBySlug(slug)
   if (!property) notFound()
   // Vendida hace más de 90 días: lleva a las propiedades de su distrito
-  if (vendidaVencida(property)) permanentRedirect(`/propiedades?distrito=${encodeURIComponent(property.district)}`)
+  if (vendidaVencida(property)) permanentRedirect(`/ica/${slugZona(property.district)}`)
 
   // Otras propiedades: primero del mismo distrito
   const todas = await listActiveProperties()
@@ -65,9 +69,22 @@ export default async function FichaPage({ params }: Params) {
     },
   }
 
+  const tipoZona = TIPOS_ZONA.find((t) => t.v === property.propertyType)
+  const migas = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Ica', item: `${SITE_URL}/ica` },
+      { '@type': 'ListItem', position: 3, name: property.district, item: `${SITE_URL}/ica/${slugZona(property.district)}` },
+      ...(tipoZona ? [{ '@type': 'ListItem', position: 4, name: tipoZona.plural, item: `${SITE_URL}/ica/${slugZona(property.district)}/${tipoZona.slug}` }] : []),
+      { '@type': 'ListItem', position: tipoZona ? 5 : 4, name: property.title },
+    ],
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-niebla">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([jsonLd, migas]) }} />
       <FichaCliente property={property} />
 
       {otras.length > 0 && (
