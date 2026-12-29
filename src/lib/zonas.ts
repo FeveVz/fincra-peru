@@ -16,10 +16,10 @@ export function distritoDeSlug(slug: string, lista: Property[]): string | null {
 }
 
 export const TIPOS_ZONA = [
-  { v: 'terreno', slug: 'terrenos', plural: 'Terrenos', uno: 'terreno', varios: 'terrenos' },
-  { v: 'casa', slug: 'casas', plural: 'Casas', uno: 'casa', varios: 'casas' },
-  { v: 'departamento', slug: 'departamentos', plural: 'Departamentos', uno: 'departamento', varios: 'departamentos' },
-  { v: 'local_comercial', slug: 'locales', plural: 'Locales', uno: 'local', varios: 'locales' },
+  { v: 'terreno', slug: 'terrenos', plural: 'Terrenos', uno: 'terreno', varios: 'terrenos', f: false },
+  { v: 'casa', slug: 'casas', plural: 'Casas', uno: 'casa', varios: 'casas', f: true },
+  { v: 'departamento', slug: 'departamentos', plural: 'Departamentos', uno: 'departamento', varios: 'departamentos', f: false },
+  { v: 'local_comercial', slug: 'locales', plural: 'Locales', uno: 'local', varios: 'locales', f: false },
 ] as const
 export type TipoZona = (typeof TIPOS_ZONA)[number]
 export type Operacion = 'venta' | 'alquiler'

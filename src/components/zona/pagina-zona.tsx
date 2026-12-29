@@ -33,14 +33,14 @@ export function preguntasZona(distrito: string, tipo: TipoZona | null, operacion
   if (tipo && operacion === 'alquiler') {
     const r = resumenAlquiler(lista)
     if (r) qs.push({
-      q: `¿Cuánto cuesta alquilar ${tipo.uno === 'casa' ? 'una casa' : `un ${tipo.uno}`} en ${distrito}, Ica?`,
-      a: `En ${r.n === 1 ? `el ${tipo.uno} publicado` : `los ${r.n} ${tipo.varios} publicados`} en alquiler en MiPropiedad.pe, el alquiler ${r.n === 1 ? 'es' : 'promedio es'} ${soles(r.prom)} al mes${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es lo que pide el dueño.`,
+      q: `¿Cuánto cuesta alquilar ${tipo.f ? 'una' : 'un'} ${tipo.uno} en ${distrito}, Ica?`,
+      a: `En ${r.n === 1 ? `${tipo.f ? 'la' : 'el'} ${tipo.uno} ${tipo.f ? 'publicada' : 'publicado'}` : `${tipo.f ? 'las' : 'los'} ${r.n} ${tipo.varios} ${tipo.f ? 'publicadas' : 'publicados'}`} en alquiler en MiPropiedad.pe, el alquiler ${r.n === 1 ? 'es' : 'promedio es'} ${soles(r.prom)} al mes${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es lo que pide el dueño.`,
     })
   } else if (tipo) {
     const r = resumenM2(lista)
     if (r) qs.push({
       q: `¿Cuánto cuesta el m² de ${tipo.varios} en venta en ${distrito}, Ica?`,
-      a: `En ${r.n === 1 ? `el ${tipo.uno} publicado` : `los ${r.n} ${tipo.varios} publicados`} en MiPropiedad.pe, el precio ${r.n === 1 ? 'es' : 'promedio es'} ${soles(r.prom)} por m²${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es el precio que pide el vendedor, no el precio final de venta.`,
+      a: `En ${r.n === 1 ? `${tipo.f ? 'la' : 'el'} ${tipo.uno} ${tipo.f ? 'publicada' : 'publicado'}` : `${tipo.f ? 'las' : 'los'} ${r.n} ${tipo.varios} ${tipo.f ? 'publicadas' : 'publicados'}`} en MiPropiedad.pe, el precio ${r.n === 1 ? 'es' : 'promedio es'} ${soles(r.prom)} por m²${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es el precio que pide el vendedor, no el precio final de venta.`,
     })
   } else {
     // Sin mezclar tipos: un terreno y un departamento no se comparan por m²
@@ -141,8 +141,8 @@ export function PaginaZona({
             <h1 className="mt-3 text-[30px] md:text-[42px] leading-tight font-bold tracking-tight text-noche">{titulo}</h1>
             <p className="mt-2 text-base md:text-[17px] text-gray-600">
               {lista.length
-                ? `${lista.length} ${lista.length === 1 ? 'publicación' : 'publicaciones'} con ficha técnica, estado legal y precio por m².`
-                : `Todavía no hay ${tipo ? `${tipo.varios} ${opTxt}` : 'propiedades'} publicados en ${distrito}.`}
+                ? `${lista.length} ${lista.length === 1 ? 'publicación' : 'publicaciones'} con ficha técnica${operacion === 'alquiler' ? ', fotos y alquiler al mes.' : ', estado legal y precio por m².'}`
+                : `Todavía no hay ${tipo ? `${tipo.varios} ${opTxt}` : 'propiedades'} ${tipo && !tipo.f ? 'publicados' : 'publicadas'} en ${distrito}.`}
             </p>
             <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl">
               <Dato valor={String(lista.length)} texto={lista.length === 1 ? 'publicada' : 'publicadas'} />
@@ -174,7 +174,7 @@ export function PaginaZona({
         <section className="py-10 md:py-14">
           <div className="max-w-7xl mx-auto px-5 md:px-8">
             <h2 className="text-[24px] md:text-[30px] font-bold tracking-tight text-noche">
-              {tipo ? `${tipo.plural} ${opTxt} publicados en ${distrito}` : `Publicadas en ${distrito}`}
+              {tipo ? `${tipo.plural} ${opTxt} ${tipo.f ? 'publicadas' : 'publicados'} en ${distrito}` : `Publicadas en ${distrito}`}
             </h2>
             {visibles.length > 0 && <Destacadas lista={visibles} />}
             <div className={`${visibles.length ? 'mt-8' : 'mt-6'} rounded-2xl border-[1.5px] border-dashed border-gray-300 p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-4 md:gap-8`}>

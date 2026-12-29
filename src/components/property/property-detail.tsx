@@ -80,7 +80,8 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
             className={`gap-1.5 text-xs ${comparando ? 'bg-marca hover:bg-marca-hover' : ''}`}
           >
             <GitCompareArrows className="w-3.5 h-3.5" />
-            {comparando ? 'En el comparador' : lleno ? 'Comparador lleno (3)' : 'Agregar a comparar'}
+            <span className="sm:hidden">{comparando ? 'Comparando' : lleno ? 'Lleno' : 'Comparar'}</span>
+            <span className="hidden sm:inline">{comparando ? 'En el comparador' : lleno ? 'Comparador lleno (3)' : 'Agregar a comparar'}</span>
           </Button>
           <BotonFavorito property={property} conTexto />
           <BotonCompartir titulo={property.title} />
