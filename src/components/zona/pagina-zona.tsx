@@ -30,12 +30,18 @@ export function cercaDe(distrito: string, osm: { fecha: string; lugares: Lugar[]
 // Preguntas que se responden SOLO con datos que tenemos (publicaciones y OpenStreetMap)
 export function preguntasZona(distrito: string, tipo: TipoZona | null, lista: Property[], cerca: Cerca, hoy: string) {
   const qs: { q: string; a: string }[] = []
-  const r = resumenM2(lista)
-  const que = tipo ? tipo.varios : 'propiedades'
-  if (r) {
-    qs.push({
-      q: `¿Cuánto cuesta el m² de ${tipo ? tipo.varios : 'una propiedad'} en ${distrito}, Ica?`,
-      a: `En ${r.n === 1 ? 'la propiedad publicada' : `las ${r.n} ${que} publicadas`} en MiPropiedad.pe, el precio promedio es ${soles(r.prom)} por m²${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es el precio que pide el vendedor, no el precio final de venta.`,
+  if (tipo) {
+    const r = resumenM2(lista)
+    if (r) qs.push({
+      q: `¿Cuánto cuesta el m² de ${tipo.uno} en ${distrito}, Ica?`,
+      a: `En ${r.n === 1 ? `el ${tipo.uno} publicado` : `los ${r.n} ${tipo.varios} publicados`} en MiPropiedad.pe, el precio promedio es ${soles(r.prom)} por m²${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es el precio que pide el vendedor, no el precio final de venta.`,
+    })
+  } else {
+    // Sin mezclar tipos: un terreno y un departamento no se comparan por m²
+    const partes = TIPOS_ZONA.map((t) => ({ t, r: resumenM2(lista.filter((p) => p.propertyType === t.v)) })).filter((x) => x.r)
+    if (partes.length) qs.push({
+      q: `¿Cuánto cuesta el m² en ${distrito}, Ica?`,
+      a: `Depende del tipo. Promedio pedido en lo publicado en MiPropiedad.pe al ${hoy}: ${partes.map(({ t, r }) => `${t.varios}, ${soles(r!.prom)} por m² (${r!.n} ${r!.n === 1 ? 'publicación' : 'publicaciones'})`).join('; ')}. Es el precio que pide el vendedor, no el precio final de venta.`,
     })
   }
   if (cerca) {
@@ -68,7 +74,9 @@ export function PaginaZona({
   preguntas: { q: string; a: string }[]
 }) {
   const base = `/ica/${slugZona(distrito)}`
-  const r = resumenM2(lista)
+  // Precio por m² sin mezclar tipos: el tipo de la página o el más publicado del distrito
+  const tipoM2 = tipo ?? [...TIPOS_ZONA].sort((a, b) => lista.filter((p) => p.propertyType === b.v).length - lista.filter((p) => p.propertyType === a.v).length)[0]
+  const r = lista.length ? resumenM2(lista.filter((p) => p.propertyType === tipoM2.v)) : null
   const delDistrito = todas.filter((p) => p.district === distrito)
   const titulo = tipo ? `${tipo.plural} en venta en ${distrito}, Ica` : `Propiedades en venta en ${distrito}, Ica`
   const visibles = lista.filter((p) => p.estado !== 'vendida').concat(lista.filter((p) => p.estado === 'vendida'))
@@ -128,7 +136,7 @@ export function PaginaZona({
             </p>
             <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl">
               <Dato valor={String(lista.length)} texto="publicadas" />
-              <Dato valor={r ? soles(r.prom) : '—'} texto="por m², promedio pedido" />
+              <Dato valor={r ? soles(r.prom) : '—'} texto={tipo ? 'por m², promedio pedido' : `por m² en ${tipoM2.varios}, promedio pedido`} />
               <Dato valor={cerca ? String(cerca.uni.length) : '—'} texto={`universidades e institutos a ${RADIO_KM} km`} />
               <Dato valor={cerca ? String(cerca.com.length) : '—'} texto={`puntos de comercio a ${RADIO_KM} km`} />
             </div>

@@ -23,7 +23,7 @@ export function metaZona(d: NonNullable<Awaited<ReturnType<typeof datosZona>>>):
   const n = lista.length
   const que = tipo ? tipo.plural : 'Propiedades'
   const title = `${n ? `${n} ` : ''}${n ? que.toLowerCase() : que} en venta en ${distrito}, Ica | MiPropiedad.pe`
-  const r = resumenM2(lista)
+  const r = tipo ? resumenM2(lista) : null
   const description = n
     ? `${n} ${tipo ? tipo.varios : 'propiedades'} en venta en ${distrito}, Ica, con ficha técnica y estado legal.${r ? ` Precio promedio pedido: S/ ${r.prom.toLocaleString('es-PE')} por m².` : ''} Qué hay cerca y preguntas frecuentes.`
     : `${que} en venta en ${distrito}, Ica: qué hay cerca (universidades y comercio) y aviso cuando se publique uno nuevo.`
