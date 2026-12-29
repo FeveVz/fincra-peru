@@ -182,12 +182,12 @@ export function IcaEnDatos() {
     <section className="bg-noche py-12 md:py-16">
       <div className="max-w-7xl mx-auto px-5 md:px-8">
         <Cabeza claro kick="Ica en datos" titulo="Lo que mueve el valor de la región" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-7">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 mt-7 ${datos.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
           {datos.map((d) => (
-            <div key={d.t} className="rounded-xl border-[1.5px] border-white/20 p-5">
-              <p className="text-3xl font-bold text-white">{d.valor}</p>
+            <div key={d.t} className="rounded-xl border-[1.5px] border-white/20 p-5 flex flex-col">
+              <p className="text-2xl md:text-3xl font-bold text-white">{d.valor}</p>
               <p className="text-sm text-white/75 mt-1">{d.t}</p>
-              <p className="text-xs text-white/50 mt-2.5">
+              <p className="text-xs text-white/50 mt-auto pt-3">
                 Fuente: {d.url ? <a href={d.url} target="_blank" rel="noopener noreferrer" className="underline">{d.f}</a> : d.f}{d.fecha ? ` · ${d.fecha}` : ''}
               </p>
             </div>
