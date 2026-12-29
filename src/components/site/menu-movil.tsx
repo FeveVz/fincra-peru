@@ -19,6 +19,11 @@ export function MenuMovil() {
               {m.texto}
             </Link>
           ))}
+          <div className="px-5 py-4 border-t border-gray-100">
+            <Link href="/publica" onClick={() => setAbierto(false)} className="flex h-11 items-center justify-center rounded-lg border-[1.5px] border-marca text-marca font-bold">
+              Publica tu propiedad
+            </Link>
+          </div>
         </nav>
       )}
     </div>

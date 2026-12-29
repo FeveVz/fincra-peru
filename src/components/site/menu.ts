@@ -5,4 +5,5 @@ export const MENU = [
   { texto: 'Zonas', href: '/ica' },
   { texto: 'Cómo comprar', href: '/#pasos' },
   { texto: 'Comparar', href: '/comparar' },
+  { texto: 'Favoritas', href: '/favoritas' },
 ]

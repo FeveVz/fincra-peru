@@ -3,7 +3,6 @@ import Image from 'next/image'
 import { Search, Landmark, GraduationCap, Route, ShoppingBag, Palmtree, TriangleAlert } from 'lucide-react'
 import type { Property } from '@/stores/property-store'
 import { VentanaPaso } from './ventana-paso'
-import { ContactoBoton } from '@/components/site/contacto-boton'
 import { slugZona } from '@/lib/zonas'
 
 const btn = 'inline-flex items-center justify-center h-11 px-5 rounded-xl font-bold text-sm transition-colors'
@@ -255,7 +254,7 @@ export function Vende() {
             <h2 className="text-2xl md:text-3xl font-bold">¿Vendes una propiedad o tienes un proyecto?</h2>
             <p className="text-white/80 mt-2">Publícala con ficha técnica y papeles revisados. Los interesados llegan a tu asesor.</p>
           </div>
-          <ContactoBoton texto="Publica tu propiedad" mensaje="Quiero publicar mi propiedad en MiPropiedad.pe" className={`${btn} bg-white text-marca hover:bg-luz hover:text-noche shrink-0`} />
+          <Link href="/publica" className={`${btn} bg-white text-marca hover:bg-luz hover:text-noche shrink-0`}>Publica tu propiedad</Link>
         </div>
       </div>
     </section>
