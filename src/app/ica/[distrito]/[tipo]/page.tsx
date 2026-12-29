@@ -11,7 +11,7 @@ type Params = { params: Promise<{ distrito: string; tipo: string }> }
 async function cargar(params: Params['params']) {
   const { distrito, tipo } = await params
   const t = tipoDeSlug(tipo)
-  return t ? datosZona(distrito, t) : null
+  return t ? datosZona(distrito, t.tipo, t.operacion) : null
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {

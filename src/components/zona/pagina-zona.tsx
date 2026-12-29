@@ -5,12 +5,12 @@ import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FloatingContact } from '@/components/site/floating-contact'
 import { CompareBar } from '@/components/site/compare-bar'
-import { ContactoBoton } from '@/components/site/contacto-boton'
+import { BotonAlerta } from '@/components/site/boton-alerta'
 import { Destacadas } from '@/components/home/destacadas'
 import { CENTRO_DISTRITO } from '@/lib/ica-geo'
 import { km, type Lugar } from '@/lib/capas-osm'
 import { SITE_URL } from '@/lib/properties-server'
-import { DISTRITOS_ICA, TIPOS_ZONA, resumenM2, slugZona, type TipoZona } from '@/lib/zonas'
+import { DISTRITOS_ICA, TIPOS_ZONA, esOperacion, resumenAlquiler, resumenM2, slugTipo, slugZona, type Operacion, type TipoZona } from '@/lib/zonas'
 
 const RADIO_KM = 3
 const soles = (n: number) => `S/ ${n.toLocaleString('es-PE')}`
@@ -28,20 +28,26 @@ export function cercaDe(distrito: string, osm: { fecha: string; lugares: Lugar[]
 }
 
 // Preguntas que se responden SOLO con datos que tenemos (publicaciones y OpenStreetMap)
-export function preguntasZona(distrito: string, tipo: TipoZona | null, lista: Property[], cerca: Cerca, hoy: string) {
+export function preguntasZona(distrito: string, tipo: TipoZona | null, operacion: Operacion | null, lista: Property[], cerca: Cerca, hoy: string) {
   const qs: { q: string; a: string }[] = []
-  if (tipo) {
+  if (tipo && operacion === 'alquiler') {
+    const r = resumenAlquiler(lista)
+    if (r) qs.push({
+      q: `¿Cuánto cuesta alquilar ${tipo.uno === 'casa' ? 'una casa' : `un ${tipo.uno}`} en ${distrito}, Ica?`,
+      a: `En ${r.n === 1 ? `el ${tipo.uno} publicado` : `los ${r.n} ${tipo.varios} publicados`} en alquiler en MiPropiedad.pe, el alquiler ${r.n === 1 ? 'es' : 'promedio es'} ${soles(r.prom)} al mes${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es lo que pide el dueño.`,
+    })
+  } else if (tipo) {
     const r = resumenM2(lista)
     if (r) qs.push({
-      q: `¿Cuánto cuesta el m² de ${tipo.uno} en ${distrito}, Ica?`,
+      q: `¿Cuánto cuesta el m² de ${tipo.varios} en venta en ${distrito}, Ica?`,
       a: `En ${r.n === 1 ? `el ${tipo.uno} publicado` : `los ${r.n} ${tipo.varios} publicados`} en MiPropiedad.pe, el precio ${r.n === 1 ? 'es' : 'promedio es'} ${soles(r.prom)} por m²${r.n > 1 ? ` (entre ${soles(r.min)} y ${soles(r.max)})` : ''}, al ${hoy}. Es el precio que pide el vendedor, no el precio final de venta.`,
     })
   } else {
     // Sin mezclar tipos: un terreno y un departamento no se comparan por m²
     const partes = TIPOS_ZONA.map((t) => ({ t, r: resumenM2(lista.filter((p) => p.propertyType === t.v)) })).filter((x) => x.r)
     if (partes.length) qs.push({
-      q: `¿Cuánto cuesta el m² en ${distrito}, Ica?`,
-      a: `Depende del tipo. Promedio pedido en lo publicado en MiPropiedad.pe al ${hoy}: ${partes.map(({ t, r }) => `${t.varios}, ${soles(r!.prom)} por m² (${r!.n} ${r!.n === 1 ? 'publicación' : 'publicaciones'})`).join('; ')}. Es el precio que pide el vendedor, no el precio final de venta.`,
+      q: `¿Cuánto cuesta el m² para comprar en ${distrito}, Ica?`,
+      a: `Depende del tipo. Promedio pedido en lo publicado en venta en MiPropiedad.pe al ${hoy}: ${partes.map(({ t, r }) => `${t.varios}, ${soles(r!.prom)} por m² (${r!.n} ${r!.n === 1 ? 'publicación' : 'publicaciones'})`).join('; ')}. Es el precio que pide el vendedor, no el precio final de venta.`,
     })
   }
   if (cerca) {
@@ -64,21 +70,25 @@ export function preguntasZona(distrito: string, tipo: TipoZona | null, lista: Pr
 }
 
 export function PaginaZona({
-  distrito, tipo, lista, todas, cerca, preguntas,
+  distrito, tipo, operacion, lista, todas, cerca, preguntas,
 }: {
   distrito: string
   tipo: TipoZona | null
+  operacion: Operacion | null
   lista: Property[]
   todas: Property[]
   cerca: Cerca
   preguntas: { q: string; a: string }[]
 }) {
   const base = `/ica/${slugZona(distrito)}`
-  // Precio por m² sin mezclar tipos: el tipo de la página o el más publicado del distrito
-  const tipoM2 = tipo ?? [...TIPOS_ZONA].sort((a, b) => lista.filter((p) => p.propertyType === b.v).length - lista.filter((p) => p.propertyType === a.v).length)[0]
-  const r = lista.length ? resumenM2(lista.filter((p) => p.propertyType === tipoM2.v)) : null
+  // Precio por m² sin mezclar tipos: el tipo de la página o el más publicado en venta del distrito
+  const enVenta = lista.filter((p) => esOperacion(p, 'venta'))
+  const tipoM2 = tipo ?? [...TIPOS_ZONA].sort((a, b) => enVenta.filter((p) => p.propertyType === b.v).length - enVenta.filter((p) => p.propertyType === a.v).length)[0]
+  const r = enVenta.length ? resumenM2(enVenta.filter((p) => p.propertyType === tipoM2.v)) : null
+  const ra = operacion === 'alquiler' ? resumenAlquiler(lista) : null
   const delDistrito = todas.filter((p) => p.district === distrito)
-  const titulo = tipo ? `${tipo.plural} en venta en ${distrito}, Ica` : `Propiedades en venta en ${distrito}, Ica`
+  const opTxt = operacion === 'alquiler' ? 'en alquiler' : 'en venta'
+  const titulo = tipo ? `${tipo.plural} ${opTxt} en ${distrito}, Ica` : `Propiedades en venta y alquiler en ${distrito}, Ica`
   const visibles = lista.filter((p) => p.estado !== 'vendida').concat(lista.filter((p) => p.estado === 'vendida'))
   const otrasZonas = [...new Set([...DISTRITOS_ICA, ...todas.map((p) => p.district)])].filter((d) => d && d !== distrito).sort((a, b) => a.localeCompare(b, 'es'))
 
@@ -86,7 +96,7 @@ export function PaginaZona({
     { nombre: 'Inicio', url: '/' },
     { nombre: 'Ica', url: '/ica' },
     { nombre: distrito, url: base },
-    ...(tipo ? [{ nombre: tipo.plural, url: `${base}/${tipo.slug}` }] : []),
+    ...(tipo && operacion ? [{ nombre: `${tipo.plural} ${opTxt}`, url: `${base}/${slugTipo(tipo, operacion)}` }] : []),
   ]
   const jsonLd = [
     {
@@ -132,19 +142,29 @@ export function PaginaZona({
             <p className="mt-2 text-base md:text-[17px] text-gray-600">
               {lista.length
                 ? `${lista.length} ${lista.length === 1 ? 'publicación' : 'publicaciones'} con ficha técnica, estado legal y precio por m².`
-                : `Todavía no hay ${tipo ? tipo.varios : 'propiedades'} publicados en ${distrito}.`}
+                : `Todavía no hay ${tipo ? `${tipo.varios} ${opTxt}` : 'propiedades'} publicados en ${distrito}.`}
             </p>
             <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl">
               <Dato valor={String(lista.length)} texto={lista.length === 1 ? 'publicada' : 'publicadas'} />
-              <Dato valor={r ? soles(r.prom) : '—'} texto={tipo ? 'por m², promedio pedido' : `por m² en ${tipoM2.varios}, promedio pedido`} />
+              {operacion === 'alquiler'
+                ? <Dato valor={ra ? soles(ra.prom) : '—'} texto="al mes, alquiler promedio pedido" />
+                : <Dato valor={r ? soles(r.prom) : '—'} texto={tipo ? 'por m², promedio pedido' : `por m² en ${tipoM2.varios} en venta`} />}
               <Dato valor={cerca ? String(cerca.uni.length) : '—'} texto={`universidades e institutos a ${RADIO_KM} km`} />
               <Dato valor={cerca ? String(cerca.com.length) : '—'} texto={`puntos de comercio a ${RADIO_KM} km`} />
             </div>
-            {/* Tipos dentro del distrito */}
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Chip href={base} activo={!tipo} texto={`Todo (${delDistrito.length})`} />
-              {TIPOS_ZONA.map((t) => (
-                <Chip key={t.v} href={`${base}/${t.slug}`} activo={tipo?.v === t.v} texto={`${t.plural} (${delDistrito.filter((p) => p.propertyType === t.v).length})`} />
+            {/* Tipos dentro del distrito, en venta y en alquiler */}
+            <div className="mt-6 space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Chip href={base} activo={!tipo} texto={`Todo (${delDistrito.length})`} />
+              </div>
+              {(['venta', 'alquiler'] as const).map((o) => (
+                <div key={o} className="flex flex-wrap items-center gap-2">
+                  <span className="w-[88px] text-xs font-bold uppercase tracking-wider text-gray-500">{o === 'venta' ? 'En venta' : 'En alquiler'}</span>
+                  {TIPOS_ZONA.map((t) => (
+                    <Chip key={t.v} href={`${base}/${slugTipo(t, o)}`} activo={tipo?.v === t.v && operacion === o}
+                      texto={`${t.plural} (${delDistrito.filter((p) => p.propertyType === t.v && esOperacion(p, o)).length})`} />
+                  ))}
+                </div>
               ))}
             </div>
           </div>
@@ -154,21 +174,18 @@ export function PaginaZona({
         <section className="py-10 md:py-14">
           <div className="max-w-7xl mx-auto px-5 md:px-8">
             <h2 className="text-[24px] md:text-[30px] font-bold tracking-tight text-noche">
-              {tipo ? `${tipo.plural} publicados en ${distrito}` : `Publicadas en ${distrito}`}
+              {tipo ? `${tipo.plural} ${opTxt} publicados en ${distrito}` : `Publicadas en ${distrito}`}
             </h2>
-            {visibles.length ? (
-              <Destacadas lista={visibles} />
-            ) : (
-              <div className="mt-6 rounded-2xl border-[1.5px] border-dashed border-gray-300 p-6 md:p-8 max-w-2xl">
-                <p className="text-noche font-bold text-lg">Aún no hay {tipo ? tipo.varios : 'propiedades'} aquí.</p>
-                <p className="text-gray-600 mt-1">Déjanos tus datos y te avisamos cuando se publique uno en {distrito}.</p>
-                <ContactoBoton
-                  texto="Avísame cuando haya"
-                  mensaje={`Quiero que me avisen de ${tipo ? tipo.varios : 'propiedades'} en ${distrito}`}
-                  className="mt-4 inline-flex items-center justify-center h-11 px-5 rounded-xl font-bold text-sm bg-marca text-white hover:bg-marca-hover"
-                />
+            {visibles.length > 0 && <Destacadas lista={visibles} />}
+            <div className={`${visibles.length ? 'mt-8' : 'mt-6'} rounded-2xl border-[1.5px] border-dashed border-gray-300 p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-4 md:gap-8`}>
+              <div className="flex-1">
+                <p className="text-noche font-bold text-lg">
+                  {visibles.length ? '¿No es lo que buscas?' : `Aún no hay ${tipo ? `${tipo.varios} ${opTxt}` : 'propiedades'} aquí.`}
+                </p>
+                <p className="text-gray-600 mt-1">Crea una alerta y te escribimos cuando se publique algo así en {distrito}. Sin cuenta.</p>
               </div>
-            )}
+              <BotonAlerta criterios={{ operacion: operacion ?? undefined, tipo: tipo?.v, distrito }} />
+            </div>
           </div>
         </section>
 
@@ -211,11 +228,11 @@ export function PaginaZona({
         <section className="py-10 md:py-14 border-t border-gray-200">
           <div className="max-w-7xl mx-auto px-5 md:px-8">
             <h2 className="text-[20px] md:text-[24px] font-bold tracking-tight text-noche">
-              {tipo ? `${tipo.plural} en otras zonas de Ica` : 'Otras zonas de Ica'}
+              {tipo ? `${tipo.plural} ${opTxt} en otras zonas de Ica` : 'Otras zonas de Ica'}
             </h2>
             <div className="mt-4 flex flex-wrap gap-2">
               {otrasZonas.map((d) => (
-                <Link key={d} href={`/ica/${slugZona(d)}${tipo ? `/${tipo.slug}` : ''}`} className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-gray-200 px-3.5 h-9 text-sm font-bold text-noche hover:border-marca hover:text-marca">
+                <Link key={d} href={`/ica/${slugZona(d)}${tipo && operacion ? `/${slugTipo(tipo, operacion)}` : ''}`} className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-gray-200 px-3.5 h-9 text-sm font-bold text-noche hover:border-marca hover:text-marca">
                   <MapPin className="w-3.5 h-3.5" />{d}
                 </Link>
               ))}

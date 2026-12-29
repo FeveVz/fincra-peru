@@ -1,5 +1,7 @@
 'use client'
 
+import { BotonFavorito } from './boton-favorito'
+import { BotonCompartir } from './boton-compartir'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePropertyStore } from '@/stores/property-store'
@@ -47,6 +49,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
   const gallery = parseJSON<string[]>(property.imageGallery, [])
   const images = Array.from(new Set([property.imageUrl, ...gallery].filter(Boolean) as string[]))
   const estado = getEstadoComercial(property.estado)
+  const alquiler = property.operationType === 'alquiler'
   const [contacto, setContacto] = useState(false)
   const { compareList, toggleCompare } = usePropertyStore()
   const [montado, setMontado] = useState(false)
@@ -79,6 +82,8 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
             <GitCompareArrows className="w-3.5 h-3.5" />
             {comparando ? 'En el comparador' : lleno ? 'Comparador lleno (3)' : 'Agregar a comparar'}
           </Button>
+          <BotonFavorito property={property} conTexto />
+          <BotonCompartir titulo={property.title} />
         </div>
       </div>
 
@@ -148,13 +153,15 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
 
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 <div className="bg-gray-50 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 uppercase font-medium mb-1">Precio Total</p>
+                  <p className="text-xs text-gray-400 uppercase font-medium mb-1">{alquiler ? 'Alquiler al mes' : 'Precio Total'}</p>
                   <p className="text-lg font-bold text-gray-900">{formatPrice(property.price)}</p>
                 </div>
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 uppercase font-medium mb-1">Precio/m²</p>
-                  <p className="text-lg font-bold text-gray-900">{formatPricePerM2(property.precioM2)}</p>
-                </div>
+                {!alquiler && (
+                  <div className="bg-gray-50 rounded-xl p-4">
+                    <p className="text-xs text-gray-400 uppercase font-medium mb-1">Precio/m²</p>
+                    <p className="text-lg font-bold text-gray-900">{formatPricePerM2(property.precioM2)}</p>
+                  </div>
+                )}
                 <div className="bg-gray-50 rounded-xl p-4">
                   <p className="text-xs text-gray-400 uppercase font-medium mb-1">Área Total</p>
                   <p className="text-lg font-bold text-gray-900">{formatArea(property.areaTotal)}</p>
@@ -313,8 +320,8 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
             {/* Price Summary */}
             <div className="rounded-xl border border-gray-200 p-5">
               <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Resumen de Precio</h3>
-              <p className="text-2xl font-bold text-gray-900 mb-1">{formatPrice(property.price)}</p>
-              <p className="text-sm text-gray-500">{formatPricePerM2(property.precioM2)}</p>
+              <p className="text-2xl font-bold text-gray-900 mb-1">{formatPrice(property.price)}{alquiler ? ' al mes' : ''}</p>
+              {!alquiler && <p className="text-sm text-gray-500">{formatPricePerM2(property.precioM2)}</p>}
               {property.impuestoPredial && (
                 <>
                   <Separator className="my-3" />

@@ -50,6 +50,12 @@ export async function POST(request: NextRequest) {
     if (v) utm[k] = v
   }
   const extra: Record<string, string> = {}
+  // Datos extra de la web (alerta de búsqueda, dueño que quiere publicar): máximo 12 campos de texto
+  const extraRecibido = (body.extra && typeof body.extra === 'object' ? body.extra : {}) as Record<string, unknown>
+  for (const [k, v] of Object.entries(extraRecibido).slice(0, 12)) {
+    const clave = MAX(k, 40), valor = MAX(v, 200)
+    if (clave && valor) extra[clave] = valor
+  }
   const cuando = MAX(body.cuando, 60)
   if (cuando) extra['Cuándo piensa comprar'] = cuando
 

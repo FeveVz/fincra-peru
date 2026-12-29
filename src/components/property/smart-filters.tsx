@@ -17,6 +17,7 @@ interface SmartFiltersProps {
     department: string
     district: string
     propertyType: string
+    operation?: string
     statusLegal: string
     sortBy: string
     search: string
@@ -64,6 +65,7 @@ export function SmartFilters({
     filters.department !== 'all' ||
     filters.district !== 'all' ||
     filters.propertyType !== 'all' ||
+    (filters.operation ?? 'all') !== 'all' ||
     filters.statusLegal !== 'all' ||
     filters.search !== '' ||
     filters.minTrust !== null
@@ -120,6 +122,17 @@ export function SmartFilters({
           <SlidersHorizontal className="w-4 h-4" />
           <span className="font-medium">Filtros:</span>
         </div>
+
+        <Select value={filters.operation ?? 'all'} onValueChange={(v) => onFilterChange('operation', v)}>
+          <SelectTrigger className="w-[150px] h-9 text-xs" aria-label="Venta o alquiler">
+            <SelectValue placeholder="Venta o alquiler" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Venta y alquiler</SelectItem>
+            <SelectItem value="venta">En venta</SelectItem>
+            <SelectItem value="alquiler">En alquiler</SelectItem>
+          </SelectContent>
+        </Select>
 
         <Select value={filters.district} onValueChange={(v) => onFilterChange('district', v)}>
           <SelectTrigger className="w-[150px] h-9 text-xs">

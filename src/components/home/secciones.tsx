@@ -81,6 +81,9 @@ export function HeroBuscador({ distritos }: { distritos: string[] }) {
               {t.t}
             </Link>
           ))}
+          <Link href="/propiedades?operacion=alquiler" className="rounded-full border-[1.5px] border-luz/60 text-luz px-3.5 py-1.5 text-sm font-bold hover:border-luz">
+            En alquiler
+          </Link>
         </div>
       </div>
     </section>

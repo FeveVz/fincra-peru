@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { listActiveProperties, SITE_URL } from '@/lib/properties-server'
 import { INDEXAR, esDemo } from '@/lib/indexar'
-import { DISTRITOS_ICA, TIPOS_ZONA, slugZona } from '@/lib/zonas'
+import { DISTRITOS_ICA, TIPOS_ZONA, esOperacion, slugTipo, slugZona } from '@/lib/zonas'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +16,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!deZona.length) continue
     zonas.push({ url: `${SITE_URL}/ica/${slugZona(d)}`, changeFrequency: 'daily', priority: 0.8 })
     for (const t of TIPOS_ZONA) {
-      if (deZona.some((p) => p.propertyType === t.v)) zonas.push({ url: `${SITE_URL}/ica/${slugZona(d)}/${t.slug}`, changeFrequency: 'daily', priority: 0.8 })
+      for (const o of ['venta', 'alquiler'] as const) {
+        if (deZona.some((p) => p.propertyType === t.v && esOperacion(p, o))) zonas.push({ url: `${SITE_URL}/ica/${slugZona(d)}/${slugTipo(t, o)}`, changeFrequency: 'daily', priority: 0.8 })
+      }
     }
   }
   return [
