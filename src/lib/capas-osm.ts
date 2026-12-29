@@ -46,9 +46,10 @@ export type Lugar = { nombre: string; tipo: 'universidad' | 'comercio'; lat: num
 
 // Solo universidades y comercio (sin carreteras), guardado 1 día
 export const lugaresIca = unstable_cache(
-  async (): Promise<{ fecha: string; lugares: Lugar[] } | null> => {
+  async (): Promise<{ fecha: string; lugares: Lugar[] }> => {
     const els = await leerOSM()
-    if (!els) return null
+    // Si OpenStreetMap no responde se lanza error: así el fallo NO queda guardado 1 día
+    if (!els) throw new Error('OpenStreetMap no respondió')
     const lugares: Lugar[] = []
     for (const e of els) {
       const t = e.tags ?? {}
