@@ -25,8 +25,19 @@ const CAPAS: { id: Capa; t: string; color: string; I: typeof Home }[] = [
   { id: 'carreteras', t: 'Carreteras', color: '#0E1A3D', I: Route },
 ]
 
-// Mapa base libre (OpenFreeMap, datos de OpenStreetMap). Más adelante: mapa propio en nuestro servidor.
+// Mapa base libre (OpenFreeMap, datos de OpenStreetMap)
 const ESTILO = 'https://tiles.openfreemap.org/styles/positron'
+// Respaldo si OpenFreeMap no responde: teselas estándar de OpenStreetMap
+const RESPALDO = {
+  version: 8 as const,
+  sources: { osm: { type: 'raster' as const, tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© colaboradores de OpenStreetMap' } },
+  layers: [{ id: 'osm', type: 'raster' as const, source: 'osm' }],
+}
+// El «worker» del mapa se sirve desde nuestro dominio (lo copia scripts/copiar-worker-mapa.mjs)
+const WORKER = '/maplibre/maplibre-gl-worker.js'
+const ESPERA_MS = 10000
+
+type Capas = { fuente: string; fecha: string; universidades: GeoJSON.FeatureCollection; comercio: GeoJSON.FeatureCollection; carreteras: GeoJSON.FeatureCollection }
 
 const soles = (n: number) => `S/ ${Number(n).toLocaleString('es-PE')}`
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -39,17 +50,59 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
   const [fuente, setFuente] = useState('')
   const [cargando, setCargando] = useState(true)
   const [panel, setPanel] = useState(true)
+  const [base, setBase] = useState<'cargando' | 'listo' | 'fallo'>('cargando')
+  const [intento, setIntento] = useState(0)
+  const [sinCalles, setSinCalles] = useState(false)
+
+  // Capas de OpenStreetMap: se piden aparte del mapa base, para que un fallo no bloquee al otro
+  const capas = useRef<Promise<Capas | null> | null>(null)
+  useEffect(() => {
+    capas.current = fetch('/api/mapa/capas')
+      .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error); return d as Capas })
+      .then((d) => {
+        setConteo((x) => ({ ...x, universidades: d.universidades.features.length, comercio: d.comercio.features.length, carreteras: d.carreteras.features.length }))
+        setFuente(`${d.fuente} · actualizado ${d.fecha}`)
+        return d
+      })
+      .catch(() => { setFuente('No se pudieron cargar universidades, comercio y carreteras. Vuelve a intentar en un momento.'); return null })
+      .finally(() => setCargando(false))
+  }, [])
 
   useEffect(() => {
     let vivo = true
+    let reloj: ReturnType<typeof setTimeout> | undefined
+    setBase('cargando')
+    setSinCalles(false)
     ;(async () => {
       const mod = await import('maplibre-gl')
       const maplibregl = ((mod as unknown as { default?: typeof mod }).default ?? mod) as typeof mod
       if (!vivo || !caja.current) return
+      maplibregl.setWorkerUrl(new URL(WORKER, location.origin).href)
       const m = new maplibregl.Map({ container: caja.current, style: ESTILO, center: CENTRO_ICA, zoom: 11.2, attributionControl: { compact: true } })
       mapa.current = m
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+
+      // Si OpenFreeMap no responde, se pasa al respaldo; si tampoco, se avisa
+      let respaldo = false
+      const pasarARespaldo = () => {
+        if (respaldo || m.loaded()) return
+        respaldo = true
+        m.setStyle(RESPALDO)
+        reloj = setTimeout(() => { if (vivo && !m.loaded()) setBase('fallo') }, ESPERA_MS)
+      }
+      reloj = setTimeout(pasarARespaldo, ESPERA_MS)
+      let fallosTesela = 0
+      m.on('error', (e) => {
+        const msg = String((e as unknown as { error?: Error }).error?.message ?? '')
+        if (/worker/i.test(msg)) { setBase('fallo'); return }
+        if (!m.isStyleLoaded()) { pasarARespaldo(); return }
+        // Teselas que no llegan: se avisa, pero los puntos siguen a la vista
+        if ((e as unknown as { tile?: unknown }).tile && ++fallosTesela >= 3) setSinCalles(true)
+      })
+
       m.on('load', async () => {
+        clearTimeout(reloj)
+        setBase('listo')
         const vacio = { type: 'FeatureCollection' as const, features: [] }
         m.addSource('carreteras', { type: 'geojson', data: vacio })
         m.addLayer({ id: 'carreteras', type: 'line', source: 'carreteras', paint: { 'line-color': '#0E1A3D', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.5, 14, 5] } })
@@ -93,23 +146,12 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
           m.on('mouseleave', c.id, () => (m.getCanvas().style.cursor = ''))
         }
 
-        try {
-          const r = await fetch('/api/mapa/capas')
-          const d = await r.json()
-          if (!r.ok) throw new Error(d.error)
-          for (const c of ['universidades', 'comercio', 'carreteras'] as const) {
-            ;(m.getSource(c) as GeoJSONSource).setData(d[c])
-          }
-          setConteo((x) => ({ ...x, universidades: d.universidades.features.length, comercio: d.comercio.features.length, carreteras: d.carreteras.features.length }))
-          setFuente(`${d.fuente} · actualizado ${d.fecha}`)
-        } catch {
-          setFuente('No se pudieron cargar las capas. Vuelve a intentar en un momento.')
-        }
-        setCargando(false)
+        const d = await capas.current
+        if (d) for (const c of ['universidades', 'comercio', 'carreteras'] as const) (m.getSource(c) as GeoJSONSource).setData(d[c])
       })
     })()
-    return () => { vivo = false; mapa.current?.remove() }
-  }, [propiedades])
+    return () => { vivo = false; clearTimeout(reloj); mapa.current?.remove(); mapa.current = null }
+  }, [propiedades, intento])
 
   const alternar = (c: Capa) => {
     const v = !visibles[c]
@@ -118,13 +160,37 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
   }
 
   return (
-    <div className="relative flex-1">
-      <div ref={caja} className="absolute inset-0" />
+    <div className="relative flex-1 min-h-0">
+      {/* MapLibre pone position:relative al contenedor: por eso va dentro de una caja absoluta con alto propio */}
+      <div className="absolute inset-0 bg-niebla"><div ref={caja} className="w-full h-full" /></div>
+      {base === 'cargando' && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <p className="flex items-center gap-2 text-sm font-bold text-gray-500"><Loader2 className="w-4 h-4 animate-spin" /> Cargando el mapa…</p>
+        </div>
+      )}
+      {base === 'listo' && sinCalles && (
+        <div className="absolute left-1/2 -translate-x-1/2 top-3 md:top-auto md:bottom-3 max-w-[calc(100%-1.5rem)] bg-white rounded-xl border border-gray-200 shadow-xl px-4 py-2 flex items-center gap-3 text-sm">
+          <span className="text-noche">No cargó el mapa de calles. Los puntos siguen visibles.</span>
+          <button type="button" onClick={() => setIntento((n) => n + 1)} className="font-bold text-marca shrink-0">Reintentar</button>
+        </div>
+      )}
+      {base === 'fallo' && (
+        <div className="absolute inset-0 flex items-center justify-center p-6">
+          <div className="max-w-sm text-center bg-white rounded-2xl border border-gray-200 shadow-xl p-6">
+            <p className="font-bold text-noche">El mapa no cargó</p>
+            <p className="text-sm text-gray-600 mt-1">El servicio del mapa no respondió. Revisa tu conexión y vuelve a intentar, o mira las propiedades en lista.</p>
+            <div className="mt-4 flex gap-2 justify-center">
+              <button type="button" onClick={() => setIntento((n) => n + 1)} className="h-10 px-4 rounded-lg bg-marca text-white text-sm font-bold">Reintentar</button>
+              <a href="/propiedades" className="h-10 px-4 rounded-lg border-[1.5px] border-marca text-marca text-sm font-bold inline-flex items-center">Ver en lista</a>
+            </div>
+          </div>
+        </div>
+      )}
       {panel ? (
         <div className="absolute left-3 right-3 bottom-3 md:right-auto md:bottom-auto md:top-3 md:w-80 bg-white rounded-2xl shadow-xl border border-gray-200 p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-marca">Mapa de Ica · prototipo</p>
+              <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-marca">Mapa de Ica</p>
               <h2 className="text-lg font-bold text-noche leading-tight mt-0.5">¿Qué hay cerca?</h2>
             </div>
             <button type="button" onClick={() => setPanel(false)} aria-label="Ocultar capas" className="p-1 text-gray-400"><X className="w-5 h-5" /></button>
