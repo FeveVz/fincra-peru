@@ -49,6 +49,9 @@ export default async function IcaPage() {
             <Link href="/ica/mapa" className="mt-5 inline-flex items-center gap-2 h-11 px-5 rounded-xl font-bold text-sm border-[1.5px] border-marca text-marca bg-white hover:bg-marca hover:text-white">
               <MapIcon className="w-4 h-4" /> Ver el mapa de Ica
             </Link>
+            <Link href="/ica/precio-m2" className="mt-5 ml-2 inline-flex items-center h-11 px-5 rounded-xl font-bold text-sm text-marca hover:underline">
+              Precio por m² por distrito →
+            </Link>
           </div>
         </section>
         <section className="py-10 md:py-14">

@@ -4,6 +4,8 @@ import { Search, Landmark, GraduationCap, Route, ShoppingBag, Palmtree, Triangle
 import type { Property } from '@/stores/property-store'
 import { VentanaPaso } from './ventana-paso'
 import { slugZona } from '@/lib/zonas'
+import { GUIAS } from '@/content/guias'
+import { ICA_EN_DATOS } from '@/content/ica-en-datos'
 
 const btn = 'inline-flex items-center justify-center h-11 px-5 rounded-xl font-bold text-sm transition-colors'
 const btnAzul = `${btn} bg-marca text-white hover:bg-marca-hover`
@@ -171,24 +173,23 @@ export function Zonas({ lista }: { lista: Property[] }) {
   )
 }
 
-// Cifras de la región: se llenan SOLO con dato oficial, fuente y fecha
-const DATOS = [
-  { t: 'turistas al año', f: 'MINCETUR' },
-  { t: 'obras públicas en marcha', f: 'MEF · Invierte.pe' },
-  { t: 'universidades licenciadas', f: 'SUNEDU' },
-  { t: 'agroexportación anual', f: 'BCRP' },
-]
+// Cifras de la región: SOLO dato oficial con fuente y fecha (src/content/ica-en-datos.ts).
+// Si no hay ninguno cargado, la sección no aparece.
 export function IcaEnDatos() {
+  const datos = ICA_EN_DATOS.filter((d) => d.valor)
+  if (!datos.length) return null
   return (
     <section className="bg-noche py-12 md:py-16">
       <div className="max-w-7xl mx-auto px-5 md:px-8">
         <Cabeza claro kick="Ica en datos" titulo="Lo que mueve el valor de la región" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-7">
-          {DATOS.map((d) => (
+          {datos.map((d) => (
             <div key={d.t} className="rounded-xl border-[1.5px] border-white/20 p-5">
-              <p className="text-3xl font-bold text-white">—</p>
+              <p className="text-3xl font-bold text-white">{d.valor}</p>
               <p className="text-sm text-white/75 mt-1">{d.t}</p>
-              <p className="text-xs text-white/50 mt-2.5">Fuente: {d.f} · dato por cargar</p>
+              <p className="text-xs text-white/50 mt-2.5">
+                Fuente: {d.url ? <a href={d.url} target="_blank" rel="noopener noreferrer" className="underline">{d.f}</a> : d.f}{d.fecha ? ` · ${d.fecha}` : ''}
+              </p>
             </div>
           ))}
         </div>
@@ -222,22 +223,19 @@ export function Pasos() {
   )
 }
 
-const GUIAS = [
-  { k: 'Papeles', t: 'Los 3 papeles que debes ver antes de separar un lote' },
-  { k: 'Costos', t: 'Alcabala en 2026: cuándo se paga y cuánto' },
-  { k: 'Invertir', t: 'Mejores zonas para vivir en Ica, con datos' },
-]
 export function Guias() {
   return (
     <section className="pb-12 md:pb-16">
       <div className="max-w-7xl mx-auto px-5 md:px-8">
-        <Cabeza kick="Guías" titulo="Antes de comprar, lee esto" />
+        <Cabeza kick="Guías" titulo="Antes de comprar, lee esto">
+          <Link href="/guias" className={btnLinea}>Ver las guías</Link>
+        </Cabeza>
         <div className="grid md:grid-cols-3 gap-4 mt-7">
           {GUIAS.map((g) => (
-            <div key={g.t} className="rounded-2xl bg-niebla p-6">
-              <p className="text-xs font-bold uppercase tracking-wider text-marca">{g.k} · próximamente</p>
-              <h3 className="text-lg font-bold text-noche mt-2 leading-snug">{g.t}</h3>
-            </div>
+            <Link key={g.slug} href={`/guias/${g.slug}`} className="rounded-2xl bg-niebla p-6 hover:ring-2 hover:ring-marca">
+              <p className="text-xs font-bold uppercase tracking-wider text-marca">{g.kicker}</p>
+              <h3 className="text-lg font-bold text-noche mt-2 leading-snug">{g.titulo}</h3>
+            </Link>
           ))}
         </div>
       </div>
