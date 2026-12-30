@@ -40,6 +40,7 @@ export function PhotoUploader({ fotos, onChange }: Props) {
         fd.append('file', new File([blob], 'foto.jpg', { type: 'image/jpeg' }))
         const res = await fetch('/api/admin/fotos', { method: 'POST', body: fd })
         const data = await res.json()
+        if (res.status === 401) throw new Error('Tu sesión venció. Escribe tu clave y vuelve a subir la foto.')
         if (!res.ok || !data.url) throw new Error(data.error || 'No se pudo subir')
         actuales = [...actuales, data.url]
         onChange(actuales)
