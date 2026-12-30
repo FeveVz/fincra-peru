@@ -244,6 +244,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
               </TabsList>
 
               <TabsContent value="services" className="mt-4">
+                {Object.keys(urbanServices).length === 0 && <p className="text-sm text-gray-500">Consulta los servicios con un asesor.</p>}
                 <div className="grid grid-cols-2 gap-3">
                   {Object.entries(urbanServices).map(([key, value]) => (
                     <div
@@ -262,6 +263,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
               </TabsContent>
 
               <TabsContent value="features" className="mt-4">
+                {features.length === 0 && <p className="text-sm text-gray-500">Consulta las características con un asesor.</p>}
                 <div className="flex flex-wrap gap-2">
                   {features.map((feature, i) => (
                     <Badge key={i} variant="outline" className="px-3 py-1.5 text-sm">
