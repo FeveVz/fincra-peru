@@ -5,9 +5,10 @@ import { Loader2, MapPin, Check, ArrowLeft, ArrowRight } from 'lucide-react'
 import { PhotoUploader } from './photo-uploader'
 import { CENTRO_DISTRITO } from '@/lib/ica-geo'
 import { coordsDeTexto } from '@/lib/coords-mapa'
+import { MasDatos, EXTRA_VACIO, cuantosExtra, videoEmbed, type Extra } from './mas-datos'
 
 // Carga fácil: 4 pasos cortos, pensados para el celular y para alguien sin conocimiento técnico.
-// Lo demás (legal, servicios, extras) se completa luego en «Formulario completo».
+// «Más datos» (opcional) en el paso 3: servicios, características, medidas, papeles y video.
 
 const PROVINCIA: Record<string, string> = {
   Paracas: 'Pisco', Pisco: 'Pisco', 'San Andrés': 'Pisco', 'Túpac Amaru Inca': 'Pisco',
@@ -57,6 +58,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
   const [dorm, setDorm] = useState('')
   const [banos, setBanos] = useState('')
   const [papeles, setPapeles] = useState('')
+  const [extra, setExtra] = useState<Extra>(EXTRA_VACIO)
   const [titulo, setTitulo] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -137,8 +139,22 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
       banos: conCuartos ? banos || null : null,
       imageUrl: fotos[0] || null,
       imageGallery: JSON.stringify(fotos),
-      urbanServices: '{}',
-      features: '[]',
+      urbanServices: JSON.stringify(Object.fromEntries(
+        (['agua', 'luz', 'desague', 'internet'] as const).filter((k) => extra[k]).map((k) => [k, extra[k]])
+      )),
+      features: JSON.stringify(extra.features),
+      areaBuilt: tipo !== 'terreno' ? extra.areaBuilt || null : null,
+      areaFront: tipo !== 'departamento' ? extra.areaFront || null : null,
+      fondo: tipo !== 'departamento' ? extra.fondo || null : null,
+      zonificacion: tipo !== 'departamento' ? extra.zonificacion.trim() || null : null,
+      estacionamiento: tipo !== 'terreno' ? extra.estacionamiento || null : null,
+      pisos: tipo !== 'terreno' ? extra.pisos || null : null,
+      anoConstruccion: tipo !== 'terreno' ? extra.anoConstruccion || null : null,
+      materialConstruccion: tipo !== 'terreno' ? extra.materialConstruccion || null : null,
+      impuestoPredial: extra.impuestoPredial || null,
+      cargasLegales: extra.cargasLegales.trim() || null,
+      certificadoBusqueda: extra.certificadoBusqueda.trim() || null,
+      droneVideoUrl: videoEmbed(extra.droneVideoUrl),
       featured: false,
       active: activa,
       estado: 'disponible',
@@ -278,6 +294,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
               ))}
             </div>
           </div>
+          <MasDatos tipo={tipo} extra={extra} onChange={setExtra} />
         </div>
       )}
 
@@ -289,7 +306,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
             <div className="text-sm">
               <b className="text-noche text-base">S/ {Number(precio).toLocaleString('es-PE')}{operacion === 'alquiler' ? ' al mes' : ''}</b>
               <p className="text-gray-600">{nombreTipo(tipo)} · {area} m² · {distrito}</p>
-              <p className="text-gray-500">{fotos.length} fotos · {papeles}</p>
+              <p className="text-gray-500">{fotos.length} foto{fotos.length === 1 ? '' : 's'} · {papeles}{cuantosExtra(extra) > 0 ? ` · ${cuantosExtra(extra)} datos más` : ''}</p>
             </div>
           </div>
           <label className="block">
@@ -302,7 +319,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
               placeholder="Lo que la hace buena: cerca de qué está, si tiene agua y luz, si es esquina…"
               className="w-full rounded-xl border-[1.5px] border-gray-200 p-3.5 text-base text-noche focus:border-marca outline-none" />
           </label>
-          <p className="text-xs text-gray-500">Los papeles, servicios y extras se pueden completar después en «Editar».</p>
+          <p className="text-xs text-gray-500">Lo que falte se puede completar después en «Editar».</p>
         </div>
       )}
 

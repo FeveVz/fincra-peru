@@ -60,6 +60,8 @@ export async function PUT(
     if (body.areaTotal !== undefined) row.area_total = parseFloat(body.areaTotal)
     if (body.areaBuilt !== undefined) row.area_built = body.areaBuilt ? parseFloat(body.areaBuilt) : null
     if (body.areaFront !== undefined) row.area_front = body.areaFront ? parseFloat(body.areaFront) : null
+    if (body.fondo !== undefined) row.fondo = body.fondo ? parseFloat(body.fondo) : null
+    if (body.zonificacion !== undefined) row.zonificacion = body.zonificacion ? String(body.zonificacion).trim() : null
     if (body.price !== undefined) {
       row.price = parseFloat(body.price)
       if (body.areaTotal) row.precio_m2 = parseFloat(body.price) / parseFloat(body.areaTotal)
@@ -100,6 +102,12 @@ export async function PUT(
 
     const guardar = () => supabase.from('properties').update(row).eq('id', id).select().single()
     let { data, error } = await guardar()
+    // Si la base aún no tiene «fondo» o «zonificacion» (falta correr supabase/fondo-zonificacion.sql), guarda lo demás
+    if (error && /fondo|zonificacion/.test(error.message)) {
+      delete row.fondo
+      delete row.zonificacion
+      ;({ data, error } = await guardar())
+    }
     // Si la base aún no tiene la columna «estado», guarda lo demás
     if (error && 'estado' in row && /estado|vendida_en/.test(error.message)) {
       delete row.estado
