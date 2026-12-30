@@ -17,6 +17,40 @@ async function comprimir(file: File): Promise<Blob> {
   )
 }
 
+// Lado menor por debajo de esto se ve borroso en la ficha
+const MINIMO_ANCHO = 1200
+
+type Aviso = 'vertical' | 'chica' | null
+
+function revisar(w: number, h: number): Aviso[] {
+  return [h > w ? 'vertical' : null, Math.max(w, h) < MINIMO_ANCHO ? 'chica' : null]
+}
+
+const TEXTO_AVISO: Record<'vertical' | 'chica', string> = {
+  vertical: 'Foto vertical: en la web solo se verá la franja del centro. Mejor tómala horizontal.',
+  chica: 'Foto pequeña: se verá borrosa. Usa la original, no una de WhatsApp.',
+}
+
+function Miniatura({ url, n }: { url: string; n: number }) {
+  const [avisos, setAvisos] = useState<Aviso[]>([])
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={url}
+        alt={`Foto ${n}`}
+        className="w-full aspect-[16/10] object-cover bg-gray-100"
+        onLoad={(e) => setAvisos(revisar(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))}
+      />
+      {avisos.filter(Boolean).map((a) => (
+        <p key={a!} className="bg-amber-50 text-amber-900 text-[11px] leading-snug px-2 py-1.5 border-t border-amber-200">
+          {TEXTO_AVISO[a!]}
+        </p>
+      ))}
+    </>
+  )
+}
+
 interface Props {
   fotos: string[]
   onChange: (fotos: string[]) => void
@@ -85,17 +119,18 @@ export function PhotoUploader({ fotos, onChange }: Props) {
       {error && <p className="text-xs text-red-600">{error}</p>}
 
       {fotos.length > 0 ? (
+        <>
+        <p className="text-xs text-gray-500">Así se verán en la web: cada foto va en un marco horizontal y lo que sobra se recorta.</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {fotos.map((url, i) => (
-            <div key={url + i} className="relative rounded-lg overflow-hidden border border-gray-200 bg-gray-100">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt={`Foto ${i + 1}`} className="w-full aspect-[4/3] object-cover" />
+            <div key={url + i} className="relative rounded-lg overflow-hidden border border-gray-200 bg-white flex flex-col">
+              <Miniatura url={url} n={i + 1} />
               {i === 0 && (
                 <span className="absolute top-1.5 left-1.5 bg-luz text-noche text-[10px] font-bold px-2 py-0.5 rounded">
                   PORTADA
                 </span>
               )}
-              <div className="flex items-center justify-between bg-white px-1 py-1">
+              <div className="mt-auto flex items-center justify-between bg-white px-1 py-1 border-t border-gray-100">
                 <div className="flex">
                   <button type="button" aria-label="Mover a la izquierda" onClick={() => mover(i, -1)} className="p-1.5 text-gray-500 disabled:opacity-30" disabled={i === 0}>
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -116,6 +151,7 @@ export function PhotoUploader({ fotos, onChange }: Props) {
             </div>
           ))}
         </div>
+        </>
       ) : (
         <p className="text-xs text-gray-500">Aún no hay fotos. La primera que subas será la portada.</p>
       )}

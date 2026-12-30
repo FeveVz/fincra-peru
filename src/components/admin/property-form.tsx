@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import { LinkMaps } from './link-maps'
 import { Property } from '@/stores/property-store'
 import { PhotoUploader } from './photo-uploader'
 import { Button } from '@/components/ui/button'
@@ -569,10 +570,11 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
           <Separator />
 
           <div>
-            <Label>Coordenadas (opcional)</Label>
+            <Label>Ubicación en el mapa (opcional)</Label>
+            <LinkMaps onCoords={(lat, lng) => { updateField('latitude', String(lat)); updateField('longitude', String(lng)) }} />
             <div className="grid grid-cols-2 gap-4">
-              <Input value={form.latitude} onChange={(e) => updateField('latitude', e.target.value)} placeholder="Latitude (-14.065)" className="mt-1" />
-              <Input value={form.longitude} onChange={(e) => updateField('longitude', e.target.value)} placeholder="Longitude (-75.728)" className="mt-1" />
+              <Input value={form.latitude} onChange={(e) => updateField('latitude', e.target.value)} placeholder="Latitud (-14.065)" className="mt-1" />
+              <Input value={form.longitude} onChange={(e) => updateField('longitude', e.target.value)} placeholder="Longitud (-75.728)" className="mt-1" />
             </div>
           </div>
 
