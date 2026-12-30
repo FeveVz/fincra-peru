@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Loader2, MapPin, Check, ArrowLeft, ArrowRight } from 'lucide-react'
 import { PhotoUploader } from './photo-uploader'
 import { CENTRO_DISTRITO } from '@/lib/ica-geo'
+import { coordsDeTexto } from '@/lib/coords-mapa'
 
 // Carga fácil: 4 pasos cortos, pensados para el celular y para alguien sin conocimiento técnico.
 // Lo demás (legal, servicios, extras) se completa luego en «Formulario completo».
@@ -48,6 +49,9 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
   const [direccion, setDireccion] = useState('')
   const [gps, setGps] = useState<[number, number] | null>(null)
   const [buscandoGps, setBuscandoGps] = useState(false)
+  const [linkMapa, setLinkMapa] = useState('')
+  const [leyendoLink, setLeyendoLink] = useState(false)
+  const [errorLink, setErrorLink] = useState('')
   const [area, setArea] = useState('')
   const [precio, setPrecio] = useState('')
   const [dorm, setDorm] = useState('')
@@ -87,6 +91,25 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
       () => { setBuscandoGps(false); setError('No se pudo leer la ubicación. Revisa que el permiso esté activo.') },
       { enableHighAccuracy: true, timeout: 15000 }
     )
+  }
+
+  const usarLink = async () => {
+    if (!linkMapa.trim()) return
+    setLeyendoLink(true)
+    setErrorLink('')
+    const local = coordsDeTexto(linkMapa)
+    try {
+      const c = local ?? await (async () => {
+        const res = await fetch('/api/admin/ubicacion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: linkMapa }) })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || 'No se pudo leer el link')
+        return data as { lat: number; lng: number }
+      })()
+      setGps([c.lng, c.lat])
+    } catch (e) {
+      setErrorLink(e instanceof Error ? e.message : 'No se pudo leer el link')
+    }
+    setLeyendoLink(false)
   }
 
   const publicar = async (activa: boolean) => {
@@ -183,11 +206,35 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
           </label>
           <div>
             <span className={tit}>Ubicación en el mapa <span className="font-normal text-gray-500">(opcional)</span></span>
-            <button type="button" onClick={usarGps} className={`w-full h-12 rounded-xl border-2 font-bold flex items-center justify-center gap-2 ${gps ? 'border-verificado text-verificado' : 'border-marca text-marca'}`}>
-              {buscandoGps ? <Loader2 className="w-4 h-4 animate-spin" /> : gps ? <Check className="w-4 h-4" /> : <MapPin className="w-4 h-4" />}
-              {gps ? 'Ubicación guardada' : 'Estoy en la propiedad: usar mi ubicación'}
-            </button>
-            <p className="text-xs text-gray-500 mt-1.5">Si no estás ahí, déjalo: se ubica en el centro del distrito.</p>
+            {gps ? (
+              <div className="rounded-xl border-2 border-verificado p-3 flex items-center gap-3">
+                <Check className="w-5 h-5 text-verificado shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-verificado text-sm">Ubicación guardada</p>
+                  <a href={`https://www.google.com/maps?q=${gps[1]},${gps[0]}`} target="_blank" rel="noreferrer" className="text-xs text-marca underline">Ver el punto en Google Maps</a>
+                </div>
+                <button type="button" onClick={() => { setGps(null); setLinkMapa('') }} className="text-xs text-gray-500 underline shrink-0">Cambiar</button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div>
+                  <span className="block text-xs text-gray-600 mb-1">Pega el link de Google Maps de la propiedad</span>
+                  <div className="flex gap-2">
+                    <input value={linkMapa} onChange={(e) => { setLinkMapa(e.target.value); setErrorLink('') }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); usarLink() } }} placeholder="Pega aquí el link" inputMode="url" className={`${caja} flex-1 min-w-0`} />
+                    <button type="button" onClick={usarLink} disabled={!linkMapa.trim() || leyendoLink} className="h-12 px-4 rounded-xl bg-marca text-white font-bold text-sm disabled:opacity-40 shrink-0 flex items-center gap-1.5">
+                      {leyendoLink ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Usar link
+                    </button>
+                  </div>
+                  {errorLink && <p className="text-xs text-red-600 mt-1.5">{errorLink}</p>}
+                  <p className="text-xs text-gray-500 mt-1.5">En Google Maps toca la propiedad, luego Compartir y Copiar enlace. También sirve el link que te mandan por WhatsApp.</p>
+                </div>
+                <button type="button" onClick={usarGps} className="w-full min-h-12 py-2.5 px-3 rounded-xl border-2 border-marca text-marca font-bold text-sm sm:text-base flex items-center justify-center gap-2 text-center">
+                  {buscandoGps ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4 shrink-0" />}
+                  Estoy en la propiedad: usar mi ubicación
+                </button>
+                <p className="text-xs text-gray-500">Si no pones ninguno, se ubica en el centro del distrito.</p>
+              </div>
+            )}
           </div>
         </div>
       )}
