@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { formatPrice, getPropertyTypeLabel } from '@/lib/property-utils'
 
 interface Property {
@@ -37,7 +37,9 @@ export function useAdminProperties() {
     byStatusLegal: { Saneado: 0, 'En Trámite': 0, Posesión: 0 },
   })
 
-  const fetchProperties = async () => {
+  // useCallback: la función debe ser la misma en cada render; si cambia, el panel
+  // vuelve a pedir la lista sin parar (bucle que disparaba el límite de 60/min)
+  const fetchProperties = useCallback(async () => {
     setLoading(true)
     try {
       const res = await fetch('/api/properties')
@@ -52,7 +54,7 @@ export function useAdminProperties() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   const updateStats = (props: Property[]) => {
     const active = props.filter((p) => p.active)
