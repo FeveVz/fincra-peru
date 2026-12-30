@@ -35,7 +35,7 @@ function nombreTipo(v: string) {
 }
 
 interface Props {
-  onSubmit: (data: Record<string, unknown>) => Promise<boolean>
+  onSubmit: (data: Record<string, unknown>) => Promise<true | string>
   onCancel: () => void
   onCompleto: () => void
 }
@@ -144,7 +144,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
       estado: 'disponible',
     })
     setGuardando(false)
-    if (!ok) setError('No se pudo guardar. Revisa la conexión e inténtalo otra vez.')
+    if (ok !== true) setError(ok)
   }
 
   return (
