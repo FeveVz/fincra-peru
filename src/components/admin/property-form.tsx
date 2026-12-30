@@ -26,7 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface PropertyFormProps {
   property?: Property | null
-  onSubmit: (data: Record<string, unknown>) => Promise<boolean>
+  onSubmit: (data: Record<string, unknown>) => Promise<true | string>
   onCancel: () => void
 }
 
@@ -222,10 +222,8 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
       estado: form.estado,
     }
 
-    const success = await onSubmit(payload)
-    if (!success) {
-      setError('Error al guardar. Verifica los datos.')
-    }
+    const resultado = await onSubmit(payload)
+    if (resultado !== true) setError(resultado)
     setLoading(false)
   }
 

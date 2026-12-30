@@ -29,6 +29,17 @@ import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 
+// Explica en simple por qué no se guardó (lo que responde el servidor)
+async function motivoError(res: Response): Promise<string> {
+  if (res.status === 401) return 'Tu sesión venció. Escribe tu clave y vuelve a tocar el botón.'
+  const data = await res.json().catch(() => null)
+  const msg: string = data?.error || ''
+  if (/duplicate key|slug/i.test(msg)) return 'Ya existe una propiedad con ese título. Cambia el título y vuelve a intentar.'
+  if (/fetch failed|ECONN|timeout/i.test(msg)) return 'La base de datos no respondió. Espera un momento e inténtalo otra vez.'
+  if (res.status >= 500 || !msg) return `El servidor no respondió (error ${res.status}). Espera un momento e inténtalo otra vez.`
+  return `No se pudo guardar: ${msg}`
+}
+
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [authPassword, setAuthPassword] = useState('')
@@ -141,7 +152,7 @@ export default function AdminPage() {
     }
   }, [isAuthenticated, refreshAll])
 
-  const handleCreateProperty = async (data: Record<string, unknown>) => {
+  const handleCreateProperty = async (data: Record<string, unknown>): Promise<true | string> => {
     try {
       const res = await fetch('/api/properties', {
         method: 'POST',
@@ -155,17 +166,18 @@ export default function AdminPage() {
         await refreshAll()
         return true
       }
-      const err = await res.json()
-      toast.error(err.error || 'Error al crear')
-      return false
+      const motivo = await motivoError(res)
+      toast.error(motivo)
+      return motivo
     } catch {
-      toast.error('Error de conexión')
-      return false
+      const motivo = 'No hay conexión a internet. Revisa tu señal e inténtalo otra vez.'
+      toast.error(motivo)
+      return motivo
     }
   }
 
-  const handleUpdateProperty = async (data: Record<string, unknown>) => {
-    if (!editingProperty) return false
+  const handleUpdateProperty = async (data: Record<string, unknown>): Promise<true | string> => {
+    if (!editingProperty) return 'No hay propiedad elegida'
     try {
       const res = await fetch(`/api/properties/${editingProperty.id}`, {
         method: 'PUT',
@@ -179,12 +191,13 @@ export default function AdminPage() {
         await refreshAll()
         return true
       }
-      const err = await res.json()
-      toast.error(err.error || 'Error al actualizar')
-      return false
+      const motivo = await motivoError(res)
+      toast.error(motivo)
+      return motivo
     } catch {
-      toast.error('Error de conexión')
-      return false
+      const motivo = 'No hay conexión a internet. Revisa tu señal e inténtalo otra vez.'
+      toast.error(motivo)
+      return motivo
     }
   }
 
