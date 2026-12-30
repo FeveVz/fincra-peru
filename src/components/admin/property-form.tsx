@@ -46,6 +46,8 @@ const emptyForm: Record<string, string> = {
   areaTotal: '',
   areaBuilt: '',
   areaFront: '',
+  fondo: '',
+  zonificacion: '',
   price: '',
   trustScore: '50',
   statusLegal: 'En Trámite',
@@ -97,6 +99,8 @@ function parsePropertyToForm(property: Property | null): Record<string, string> 
     areaTotal: property.areaTotal?.toString() || '',
     areaBuilt: property.areaBuilt?.toString() || '',
     areaFront: property.areaFront?.toString() || '',
+    fondo: property.fondo?.toString() || '',
+    zonificacion: property.zonificacion || '',
     price: property.price?.toString() || '',
     trustScore: property.trustScore?.toString() || '50',
     statusLegal: property.statusLegal || 'En Trámite',
@@ -199,6 +203,8 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
       areaTotal: form.areaTotal,
       areaBuilt: form.areaBuilt || null,
       areaFront: form.areaFront || null,
+      fondo: form.fondo || null,
+      zonificacion: form.zonificacion || null,
       price: form.price,
       trustScore: form.trustScore,
       statusLegal: form.statusLegal,
@@ -359,6 +365,14 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
             <div>
               <Label>Frente (m)</Label>
               <Input type="number" value={form.areaFront} onChange={(e) => updateField('areaFront', e.target.value)} placeholder="20" className="mt-1" />
+            </div>
+            <div>
+              <Label>Fondo (m)</Label>
+              <Input type="number" value={form.fondo} onChange={(e) => updateField('fondo', e.target.value)} placeholder="25" className="mt-1" />
+            </div>
+            <div>
+              <Label>Zonificación</Label>
+              <Input value={form.zonificacion} onChange={(e) => updateField('zonificacion', e.target.value)} placeholder="RDM · Residencial de densidad media" className="mt-1" />
             </div>
             <div>
               <Label>Precio (S/) *</Label>

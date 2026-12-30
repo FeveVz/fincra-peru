@@ -18,6 +18,8 @@ export interface Property {
   areaTotal: number
   areaBuilt: number | null
   areaFront: number | null
+  fondo?: number | null
+  zonificacion?: string | null
   price: number
   precioM2: number
   trustScore: number

@@ -145,6 +145,8 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
       features: JSON.stringify(extra.features),
       areaBuilt: tipo !== 'terreno' ? extra.areaBuilt || null : null,
       areaFront: tipo !== 'departamento' ? extra.areaFront || null : null,
+      fondo: tipo !== 'departamento' ? extra.fondo || null : null,
+      zonificacion: tipo !== 'departamento' ? extra.zonificacion.trim() || null : null,
       estacionamiento: tipo !== 'terreno' ? extra.estacionamiento || null : null,
       pisos: tipo !== 'terreno' ? extra.pisos || null : null,
       anoConstruccion: tipo !== 'terreno' ? extra.anoConstruccion || null : null,

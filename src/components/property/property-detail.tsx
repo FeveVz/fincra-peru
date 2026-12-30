@@ -179,6 +179,19 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                     <p className="text-lg font-bold text-gray-900">{property.areaFront} m</p>
                   </div>
                 )}
+                {property.fondo ? (
+                  <div className="bg-gray-50 rounded-xl p-4">
+                    <p className="text-xs text-gray-400 uppercase font-medium mb-1">Fondo</p>
+                    <p className="text-lg font-bold text-gray-900">{property.fondo} m</p>
+                  </div>
+                ) : null}
+                {property.zonificacion ? (
+                  <div className="bg-gray-50 rounded-xl p-4">
+                    <p className="text-xs text-gray-400 uppercase font-medium mb-1">Zonificación</p>
+                    <p className="text-lg font-bold text-gray-900">{property.zonificacion.split(' · ')[0]}</p>
+                    {property.zonificacion.includes(' · ') && <p className="text-xs text-gray-500">{property.zonificacion.split(' · ')[1]}</p>}
+                  </div>
+                ) : null}
                 {property.dormitorios && (
                   <div className="bg-gray-50 rounded-xl p-4">
                     <p className="text-xs text-gray-400 uppercase font-medium mb-1">Dormitorios</p>
@@ -249,14 +262,14 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                   {Object.entries(urbanServices).map(([key, value]) => (
                     <div
                       key={key}
-                      className={`flex items-center justify-between p-3 rounded-lg border ${
+                      className={`flex flex-col gap-0.5 p-3 rounded-lg border ${
                         value === 'No disponible' || value === 'Sin cobertura'
                           ? 'border-red-200 bg-red-50'
                           : 'border-emerald-200 bg-emerald-50'
                       }`}
                     >
-                      <span className="text-sm font-medium capitalize">{key}</span>
-                      <span className="text-sm font-semibold text-gray-700">{value}</span>
+                      <span className="text-xs font-medium uppercase text-gray-500">{key === 'desague' ? 'Desagüe' : key}</span>
+                      <span className="text-sm font-semibold text-gray-800">{value}</span>
                     </div>
                   ))}
                 </div>

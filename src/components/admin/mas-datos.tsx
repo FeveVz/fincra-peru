@@ -9,6 +9,8 @@ import { ChevronDown, Plus, X } from 'lucide-react'
 export interface Extra {
   areaBuilt: string
   areaFront: string
+  fondo: string
+  zonificacion: string
   estacionamiento: string
   pisos: string
   anoConstruccion: string
@@ -25,7 +27,7 @@ export interface Extra {
 }
 
 export const EXTRA_VACIO: Extra = {
-  areaBuilt: '', areaFront: '', estacionamiento: '', pisos: '', anoConstruccion: '', materialConstruccion: '',
+  areaBuilt: '', areaFront: '', fondo: '', zonificacion: '', estacionamiento: '', pisos: '', anoConstruccion: '', materialConstruccion: '',
   agua: '', luz: '', desague: '', internet: '', features: [],
   impuestoPredial: '', cargasLegales: '', certificadoBusqueda: '', droneVideoUrl: '',
 }
@@ -42,6 +44,13 @@ const SERVICIOS: { k: 'agua' | 'luz' | 'desague' | 'internet'; t: string; op: [s
   { k: 'luz', t: 'Luz', op: [['Conexión existente', 'Tiene'], ['Factible', 'Factible'], ['No disponible', 'No tiene']] },
   { k: 'desague', t: 'Desagüe', op: [['Conexión existente', 'Tiene'], ['Factible', 'Factible'], ['No disponible', 'No tiene']] },
   { k: 'internet', t: 'Internet', op: [['Disponible', 'Tiene'], ['No disponible', 'No tiene']] },
+]
+
+// Zonificación urbana más usada en los planes de desarrollo urbano de Ica
+const ZONIFICACIONES = [
+  'RDB · Residencial de densidad baja', 'RDM · Residencial de densidad media', 'RDA · Residencial de densidad alta',
+  'CV · Comercio vecinal', 'CZ · Comercio zonal', 'I1 · Industria elemental', 'I2 · Industria liviana',
+  'ZRE · Zona de reglamentación especial', 'Agrícola', 'Otros usos',
 ]
 
 const MATERIALES = [['concreto', 'Concreto'], ['ladrillo', 'Ladrillo'], ['adobe', 'Adobe'], ['mixto', 'Mixto']]
@@ -147,6 +156,12 @@ export function MasDatos({ tipo, extra, onChange }: { tipo: string; extra: Extra
                   <input inputMode="decimal" value={extra.areaFront} onChange={(e) => set('areaFront', num(e.target.value))} className={caja} />
                 </label>
               )}
+              {conFrente && (
+                <label className="block">
+                  <span className={tit}>Fondo (m)</span>
+                  <input inputMode="decimal" value={extra.fondo} onChange={(e) => set('fondo', num(e.target.value))} className={caja} />
+                </label>
+              )}
               {construida && (
                 <>
                   <label className="block">
@@ -175,6 +190,14 @@ export function MasDatos({ tipo, extra, onChange }: { tipo: string; extra: Extra
 
           <section className="space-y-3">
             <p className={sub}>Papeles</p>
+            {tipo !== 'departamento' && (
+              <label className="block">
+                <span className={tit}>Zonificación</span>
+                <input list="zonificaciones" value={extra.zonificacion} onChange={(e) => set('zonificacion', e.target.value)} placeholder="Elige o escribe, ej.: RDM" className={caja} />
+                <datalist id="zonificaciones">{ZONIFICACIONES.map((z) => <option key={z} value={z} />)}</datalist>
+                <span className="block text-xs text-gray-500 mt-1">Figura en el certificado de parámetros de la municipalidad.</span>
+              </label>
+            )}
             <label className="block">
               <span className={tit}>Impuesto predial al año (S/)</span>
               <input inputMode="numeric" value={extra.impuestoPredial} onChange={(e) => set('impuestoPredial', e.target.value.replace(/\D/g, ''))} placeholder="1200" className={caja} />
