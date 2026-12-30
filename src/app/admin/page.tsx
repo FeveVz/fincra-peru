@@ -33,7 +33,9 @@ import { toast } from 'sonner'
 async function motivoError(res: Response): Promise<string> {
   if (res.status === 401) return 'Tu sesión venció. Escribe tu clave y vuelve a tocar el botón.'
   const data = await res.json().catch(() => null)
-  const msg: string = data?.error || ''
+  if (res.status === 429) return 'Demasiados intentos seguidos. Espera un minuto y vuelve a tocar el botón.'
+  const e = data?.error
+  const msg: string = typeof e === 'string' ? e : (e?.message ?? '')
   if (/duplicate key|slug/i.test(msg)) return 'Ya existe una propiedad con ese título. Cambia el título y vuelve a intentar.'
   if (/fetch failed|ECONN|timeout/i.test(msg)) return 'La base de datos no respondió. Espera un momento e inténtalo otra vez.'
   if (res.status >= 500 || !msg) return `El servidor no respondió (error ${res.status}). Espera un momento e inténtalo otra vez.`
