@@ -51,11 +51,31 @@ export default function AdminPage() {
     toggleFeatured,
   } = useAdminProperties()
 
-  // Check existing session
+  const [sesionVencida, setSesionVencida] = useState(false)
+
+  // Sesión: se confirma con el servidor (la cookie dura 12 h; la pestaña puede seguir abierta más tiempo)
   useEffect(() => {
-    if (sessionStorage.getItem('mp_admin_auth') === 'true') {
-      setIsAuthenticated(true)
+    if (sessionStorage.getItem('mp_admin_auth') !== 'true') return
+    fetch('/api/admin/auth')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.ok) setIsAuthenticated(true)
+        else sessionStorage.removeItem('mp_admin_auth')
+      })
+      .catch(() => setIsAuthenticated(true))
+  }, [])
+
+  // Si el servidor responde «No autorizado» a mitad del trabajo, se pide la clave encima,
+  // sin cerrar el formulario: así no se pierde lo que se estaba cargando
+  useEffect(() => {
+    const original = window.fetch
+    window.fetch = async (...args) => {
+      const res = await original(...args)
+      const url = String(args[0] instanceof Request ? args[0].url : args[0])
+      if (res.status === 401 && url.includes('/api/') && !url.includes('/api/admin/auth')) setSesionVencida(true)
+      return res
     }
+    return () => { window.fetch = original }
   }, [])
 
   const handleLogin = async () => {
@@ -78,6 +98,7 @@ export default function AdminPage() {
 
       if (res.ok && data.success) {
         setIsAuthenticated(true)
+        setSesionVencida(false)
         sessionStorage.setItem('mp_admin_auth', 'true')
         setAuthPassword('')
         toast.success('Panel de administración desbloqueado')
@@ -281,6 +302,21 @@ export default function AdminPage() {
   // --- ADMIN DASHBOARD ---
   return (
     <div className="min-h-screen flex flex-col bg-niebla">
+      {sesionVencida && (
+        <div className="fixed inset-0 z-[100] bg-noche/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="sesion-vencida">
+          <div className="w-full max-w-sm bg-white rounded-2xl shadow-xl p-6">
+            <h2 id="sesion-vencida" className="text-lg font-bold text-noche">Tu sesión venció</h2>
+            <p className="text-sm text-gray-600 mt-1">Por seguridad, la sesión dura 12 horas. Escribe tu clave para seguir: lo que estabas cargando no se pierde.</p>
+            <input type="password" autoFocus value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} onKeyDown={handleKeyDown}
+              placeholder="Contraseña" className="mt-4 w-full h-11 px-3 rounded-lg border-[1.5px] border-gray-300 focus:border-marca outline-none" />
+            {authError && <p className="text-sm text-alerta mt-2">{authError}</p>}
+            <button type="button" onClick={handleLogin} disabled={authLoading || !authPassword.trim()}
+              className="mt-4 w-full h-11 rounded-lg bg-marca text-white font-bold disabled:opacity-50">
+              {authLoading ? 'Entrando…' : 'Seguir'}
+            </button>
+          </div>
+        </div>
+      )}
       {/* Admin Header */}
       <header className="sticky top-0 z-50 bg-noche text-white">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">

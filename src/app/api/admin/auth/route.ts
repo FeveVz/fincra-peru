@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { ADMIN_COOKIE, cookieOptions, createSessionToken, passwordMatches } from '@/lib/admin-session'
+import { ADMIN_COOKIE, cookieOptions, createSessionToken, isAdmin, passwordMatches } from '@/lib/admin-session'
 const MAX_ATTEMPTS = 5
 const LOCKOUT_MS = 15 * 60 * 1000 // 15 minutes
 
@@ -89,6 +89,11 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Error del servidor' }, { status: 500 })
   }
+}
+
+// GET - ¿la sesión sigue vigente?
+export async function GET(request: NextRequest) {
+  return NextResponse.json({ ok: isAdmin(request) }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 // DELETE - cerrar sesión
