@@ -70,6 +70,7 @@ export function HonestPropertyCard({ property }: { property: Property }) {
         <div className="absolute top-3 left-3">
           <TrustScoreWidget
             score={property.trustScore}
+            revisadosEn={property.papelesRevisadosEn}
             statusLegal={property.statusLegal}
             compact
           />

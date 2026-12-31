@@ -35,6 +35,13 @@ export function getPropertyTypeLabel(type: string): string {
   return labels[type] || type
 }
 
+// '2026-12-30' → '30 dic 2026' (sin pasar por Date: así no se corre un día por la hora de Lima)
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic']
+export function fechaCorta(dia: string): string {
+  const [a, m, d] = dia.slice(0, 10).split('-').map(Number)
+  return `${d} ${MESES[m - 1]} ${a}`
+}
+
 export function getTrustLevel(score: number): {
   label: string
   color: string

@@ -12,6 +12,7 @@ import { formatPrice } from '@/lib/property-utils'
 import type { Property } from '@/stores/property-store'
 
 function resumir(todas: Property[]) {
+  const revisadas = todas.filter((p) => p.papelesRevisadosEn)
   const enWeb = todas.filter((p) => p.active)
   // Lo que se puede vender hoy: sin alquileres (son montos al mes) ni vendidas
   const enVenta = enWeb.filter((p) => p.operationType !== 'alquiler' && p.estado !== 'vendida')
@@ -22,7 +23,8 @@ function resumir(todas: Property[]) {
     total: todas.length,
     enWeb: enWeb.length,
     destacadas: enWeb.filter((p) => p.featured).length,
-    trust: todas.length ? Math.round(todas.reduce((a, p) => a + p.trustScore, 0) / todas.length) : 0,
+    revisadas: revisadas.length,
+    trust: revisadas.length ? Math.round(revisadas.reduce((a, p) => a + p.trustScore, 0) / revisadas.length) : 0,
     valor: enVenta.reduce((a, p) => a + p.price, 0),
     distritos,
     legal: { saneado: legal('Saneado'), tramite: legal('En Trámite'), posesion: legal('Posesión') },
@@ -49,12 +51,12 @@ export function AdminDashboard({ propiedades, cargando }: { propiedades: Propert
       sublabel: 'Sin alquileres ni vendidas',
     },
     {
-      label: 'Trust Score Promedio',
-      value: stats.trust,
+      label: 'Papeles revisados',
+      value: stats.revisadas,
       icon: Shield,
-      color: stats.trust >= 75 ? 'text-verificado' : 'text-amber-700',
-      bgColor: stats.trust >= 75 ? 'bg-verificado/10' : 'bg-amber-50',
-      sublabel: 'de 100',
+      color: stats.revisadas ? 'text-verificado' : 'text-amber-700',
+      bgColor: stats.revisadas ? 'bg-verificado/10' : 'bg-amber-50',
+      sublabel: stats.revisadas ? `de ${stats.total} · Trust Score promedio ${stats.trust}` : `de ${stats.total} totales`,
     },
     {
       label: 'Propiedades Destacadas',

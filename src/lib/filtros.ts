@@ -11,7 +11,7 @@ export interface Filtros {
 }
 
 export const ORDENES = [
-  { v: 'papeles', t: 'Mayor Trust Score' },
+  { v: 'papeles', t: 'Papeles revisados primero' },
   { v: 'recientes', t: 'Más recientes' },
   { v: 'price_asc', t: 'Precio: menor a mayor' },
   { v: 'price_desc', t: 'Precio: mayor a menor' },
@@ -53,8 +53,11 @@ export const hayFiltros = (f: Filtros) =>
 const normal = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const fecha = (p: Property) => new Date(p.createdAt).getTime()
 
+const puntaje = (p: Property) => (p.papelesRevisadosEn ? p.trustScore : 0)
+
 const COMPARAR: Record<string, (a: Property, b: Property) => number> = {
-  papeles: (a, b) => b.trustScore - a.trustScore || fecha(b) - fecha(a),
+  // El puntaje solo cuenta si alguien revisó los papeles
+  papeles: (a, b) => puntaje(b) - puntaje(a) || fecha(b) - fecha(a),
   recientes: (a, b) => fecha(b) - fecha(a),
   price_asc: (a, b) => a.price - b.price,
   price_desc: (a, b) => b.price - a.price,

@@ -165,19 +165,23 @@ export function PropertiesTable({
                           <p className="text-xs text-gray-600">{formatArea(property.areaTotal)}</p>
                         </TableCell>
                         <TableCell className="hidden md:table-cell text-center">
-                          <span
-                            className={`text-xs font-bold ${
-                              property.trustScore >= 85
-                                ? 'text-verificado'
-                                : property.trustScore >= 70
-                                ? 'text-green-600'
-                                : property.trustScore >= 50
-                                ? 'text-amber-600'
-                                : 'text-red-600'
-                            }`}
-                          >
-                            {property.trustScore}
-                          </span>
+                          {property.papelesRevisadosEn ? (
+                            <span
+                              className={`text-xs font-bold ${
+                                property.trustScore >= 85
+                                  ? 'text-verificado'
+                                  : property.trustScore >= 70
+                                  ? 'text-green-600'
+                                  : property.trustScore >= 50
+                                  ? 'text-amber-600'
+                                  : 'text-red-600'
+                              }`}
+                            >
+                              {property.trustScore}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-gray-500">Sin revisar</span>
+                          )}
                         </TableCell>
                         <TableCell className="hidden md:table-cell text-center">
                           <Badge

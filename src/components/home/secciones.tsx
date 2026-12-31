@@ -49,7 +49,7 @@ export function HeroBuscador({ distritos }: { distritos: string[] }) {
           Compara con calma, <span className="text-luz">elige con alma.</span>
         </h1>
         <p className="mt-4 text-base md:text-[19px] leading-relaxed text-white/80 max-w-lg">
-          Propiedades en Ica con papeles revisados, precio por m² y lo que hay cerca: universidades, comercio y carreteras.
+          Propiedades en Ica con el estado de sus papeles a la vista, precio por m² y lo que hay cerca: universidades, comercio y carreteras.
         </p>
         <form action="/propiedades" className="mt-8 bg-white rounded-2xl p-2.5 grid grid-cols-2 md:grid-cols-[1.2fr_1fr_1fr_auto] gap-2 max-w-3xl shadow-2xl">
           <label className="relative col-span-2 md:col-span-1">
@@ -94,7 +94,7 @@ export function HeroBuscador({ distritos }: { distritos: string[] }) {
 
 export function CabezaDestacadas() {
   return (
-    <Cabeza kick="Destacadas" titulo="Propiedades con papeles revisados">
+    <Cabeza kick="Destacadas" titulo="Propiedades con los datos a la vista">
       <Link href="/propiedades" className={btnLinea}>Ver todas las propiedades</Link>
     </Cabeza>
   )
@@ -236,7 +236,7 @@ export function Vende() {
         <div className="bg-marca text-white rounded-2xl p-7 md:p-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
             <h2 className="text-2xl md:text-3xl font-bold">¿Vendes una propiedad o tienes un proyecto?</h2>
-            <p className="text-white/80 mt-2">Publícala con ficha técnica y papeles revisados. Los interesados llegan a tu asesor.</p>
+            <p className="text-white/80 mt-2">Publícala con ficha técnica, fotos y precio por m². Los interesados llegan a tu asesor.</p>
           </div>
           <Link href="/publica" className={`${btn} bg-white text-marca hover:bg-luz hover:text-noche shrink-0`}>Publica tu propiedad</Link>
         </div>

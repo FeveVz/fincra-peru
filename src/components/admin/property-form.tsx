@@ -62,6 +62,9 @@ function Lista({ id, valor, opciones, vacio = 'Sin dato', onChange }: {
   )
 }
 
+// Hoy en Lima, AAAA-MM-DD
+const hoyLima = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
+
 const emptyForm: Record<string, string> = {
   title: '',
   slug: '',
@@ -82,6 +85,7 @@ const emptyForm: Record<string, string> = {
   zonificacion: '',
   price: '',
   trustScore: '50',
+  papelesRevisadosEn: '',
   statusLegal: 'En Trámite',
   cargasLegales: '',
   impuestoPredial: '',
@@ -129,6 +133,7 @@ function parsePropertyToForm(property?: Property | null): Record<string, string>
     zonificacion: property.zonificacion || '',
     price: property.price?.toString() || '',
     trustScore: property.trustScore?.toString() || '50',
+    papelesRevisadosEn: property.papelesRevisadosEn || '',
     statusLegal: property.statusLegal || 'En Trámite',
     cargasLegales: property.cargasLegales || '',
     impuestoPredial: property.impuestoPredial?.toString() || '',
@@ -222,6 +227,8 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
       features,
       featured: form.featured === 'true',
       estado: form.estado,
+      // Solo si cambió: así se puede guardar lo demás aunque la base aún no tenga esta columna
+      ...(form.papelesRevisadosEn !== (property?.papelesRevisadosEn ?? '') ? { papelesRevisadosEn: form.papelesRevisadosEn || null } : {}),
     }
 
     const resultado = await onSubmit(payload)
@@ -364,12 +371,33 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
 
         {/* LEGAL / TRUST TAB */}
         <TabsContent value="legal" className="space-y-4 mt-4">
+          <div className="rounded-xl border border-gray-200 p-4 space-y-3">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!form.papelesRevisadosEn}
+                onChange={(e) => updateField('papelesRevisadosEn', e.target.checked ? hoyLima() : '')}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-marca"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-gray-900">Ya revisamos los papeles de esta propiedad</span>
+                <span className="block text-xs text-gray-500">Márcalo solo si alguien vio la partida de SUNARP y las cargas. Sin marcar, la web dice «Papeles declarados por el dueño» y no muestra puntaje.</span>
+              </span>
+            </label>
+            {form.papelesRevisadosEn && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="revisados-en">Fecha de la revisión</Label>
+                  <Input id="revisados-en" type="date" required max={hoyLima()} value={form.papelesRevisadosEn} onChange={(e) => e.target.value && updateField('papelesRevisadosEn', e.target.value)} className="mt-1" />
+                </div>
+                <div>
+                  <Label htmlFor="trust-score">Trust Score (1-100)</Label>
+                  <Input id="trust-score" type="number" min="1" max="100" value={form.trustScore} onChange={(e) => updateField('trustScore', e.target.value)} className="mt-1" />
+                </div>
+              </div>
+            )}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label>Trust Score (1-100)</Label>
-              <Input type="number" min="1" max="100" value={form.trustScore} onChange={(e) => updateField('trustScore', e.target.value)} className="mt-1" />
-              <p className="text-xs text-gray-500 mt-1">Súbelo solo si revisaste los papeles</p>
-            </div>
             <div>
               <Label>Estado Legal</Label>
               <Select value={form.statusLegal} onValueChange={(v) => updateField('statusLegal', v)}>
