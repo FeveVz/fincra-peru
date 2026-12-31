@@ -422,9 +422,9 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
 
       {/* «Avísame»: siempre a la mano cuando no hay un panel tapando el mapa */}
       {base === 'listo' && (
-        <div className={`absolute z-[5] bottom-16 md:bottom-8 left-1/2 -translate-x-1/2 ${panel ? 'hidden md:block' : ''}`}>
-          <BotonAlerta criterios={criterios(vista)} texto="Avísame si sale algo aquí"
-            className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-full font-medium text-sm bg-marca text-white shadow-xl whitespace-nowrap hover:bg-marca-hover" />
+        <div className={`absolute z-[5] bottom-16 max-[350px]:bottom-36 left-3 md:bottom-8 md:left-1/2 md:-translate-x-1/2 ${panel ? 'hidden md:block' : ''}`}>
+          <BotonAlerta criterios={criterios(vista)} texto="Avísame de propiedades en esta zona"
+            className="inline-flex items-center justify-center gap-2 h-12 px-4 sm:px-5 rounded-full font-medium text-sm bg-marca text-white shadow-xl whitespace-nowrap hover:bg-marca-hover" />
         </div>
       )}
     </div>
