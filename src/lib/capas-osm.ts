@@ -1,5 +1,6 @@
 import { after } from 'next/server'
 import { unstable_cache } from 'next/cache'
+import { km } from '@/lib/distancias'
 
 // Datos de OpenStreetMap (Overpass) para todo el departamento de Ica.
 // Se guardan 1 día, ya resumidos: la respuesta completa pesa casi 3 MB y no entra en la caché.
@@ -38,26 +39,58 @@ const hoyLargo = () => new Date().toLocaleDateString('es-PE', { day: 'numeric', 
 // 5 decimales (~1 m) para que pese menos
 const r = (n: number) => Math.round(n * 1e5) / 1e5
 
-export type Lugar = { nombre: string; tipo: 'universidad' | 'comercio'; lat: number; lon: number }
+// Qué es cada lugar. Los centros comerciales van aparte de las tiendas y mercados sueltos
+export type TipoLugar = 'universidad' | 'centro_comercial' | 'comercio' | 'salud' | 'colegio' | 'turismo' | 'plaza'
+export type Lugar = { nombre: string; tipo: TipoLugar; lat: number; lon: number }
 
-// Universidades, institutos y comercio
+const ES_CC = /^(centro comercial|c\.? ?c\.? |mega ?plaza|plaza center|.*shopping)/i
+
+function tipoDe(t: Record<string, string>): TipoLugar | null {
+  if (t.amenity === 'university' || t.amenity === 'college') return 'universidad'
+  if (t.amenity === 'hospital' || t.amenity === 'clinic' || /^(hospital|clinic|centre)$/.test(t.healthcare ?? '')) return 'salud'
+  if (t.amenity === 'school') return 'colegio'
+  if (t.shop === 'mall' || (t.shop && ES_CC.test(t.name))) return /^mercado/i.test(t.name) ? 'comercio' : 'centro_comercial'
+  if (t.amenity === 'marketplace' || t.shop === 'supermarket' || t.shop === 'department_store') return ES_CC.test(t.name) ? 'centro_comercial' : 'comercio'
+  if (t.place === 'square' || (t.leisure === 'park' && /^(plaza|plazuela)/i.test(t.name))) return 'plaza'
+  if (t.tourism || t.craft === 'winery' || t.natural === 'beach' || t.leisure === 'nature_reserve' || t.historic) return 'turismo'
+  return null
+}
+
+const normal = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+// Todo lo que el mapa muestra como punto
 export const lugaresIca = unstable_cache(
   async (): Promise<{ fecha: string; lugares: Lugar[] }> => {
     const elementos = await consultar(`(
-      nwr["amenity"~"^(university|college|marketplace)$"](area.ica);
-      nwr["shop"~"^(mall|supermarket|department_store)$"](area.ica);
+      nwr["amenity"~"^(university|college|marketplace|hospital|clinic|school)$"]["name"](area.ica);
+      nwr["healthcare"~"^(hospital|clinic|centre)$"]["name"](area.ica);
+      nwr["shop"~"^(mall|supermarket|department_store)$"]["name"](area.ica);
+      nwr["tourism"~"^(attraction|museum|viewpoint|theme_park|zoo)$"]["name"](area.ica);
+      nwr["craft"="winery"]["name"](area.ica);
+      nwr["natural"="beach"]["name"](area.ica);
+      nwr["leisure"="nature_reserve"]["name"](area.ica);
+      nwr["historic"="archaeological_site"]["name"](area.ica);
+      nwr["place"="square"]["name"](area.ica);
+      nwr["leisure"="park"]["name"~"^(Plaza|Plazuela)",i](area.ica);
     );out center tags;`)
     const lugares: Lugar[] = []
+    const vistos = new Map<string, [number, number][]>()
     for (const e of elementos) {
       const t = e.tags ?? {}
       const lat = e.lat ?? e.center?.lat
       const lon = e.lon ?? e.center?.lon
-      if (!t.name || lat == null || lon == null) continue
-      lugares.push({ nombre: t.name, tipo: t.amenity === 'university' || t.amenity === 'college' ? 'universidad' : 'comercio', lat: r(lat), lon: r(lon) })
+      const tipo = t.name ? tipoDe(t) : null
+      if (!tipo || lat == null || lon == null) continue
+      // OpenStreetMap a veces tiene el mismo lugar dos veces (punto y edificio)
+      const clave = `${tipo}|${normal(t.name)}`
+      const otros = vistos.get(clave) ?? []
+      if (otros.some((o) => km(o, [lon, lat]) < 0.2)) continue
+      vistos.set(clave, [...otros, [lon, lat]])
+      lugares.push({ nombre: t.name, tipo, lat: r(lat), lon: r(lon) })
     }
     return { fecha: hoyLargo(), lugares }
   },
-  ['osm-lugares-ica-v3'],
+  ['osm-lugares-ica-v4'],
   { revalidate: UN_DIA },
 )
 
@@ -102,11 +135,3 @@ export const carreterasIca = unstable_cache(
   ['osm-carreteras-ica-v1'],
   { revalidate: UN_DIA },
 )
-
-// Distancia en línea recta, en km
-export function km(a: [number, number], b: [number, number]) {
-  const R = 6371, rad = Math.PI / 180
-  const dLat = (b[1] - a[1]) * rad, dLon = (b[0] - a[0]) * rad
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(h))
-}
