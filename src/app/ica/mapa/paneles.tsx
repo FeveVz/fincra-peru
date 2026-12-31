@@ -78,41 +78,65 @@ export function PanelBuscar({ filtros, onCambio, resultados, hayZona, onQuitarZo
   )
 }
 
-export function PanelCapas({ visibles, onAlternar, conteo, cargando, fuente, onReintentar, hayObras, m2, onM2, tipoM2, onTipoM2, precios }: {
+// Fuera del componente: así solo baja al abrirse y no cada vez que se mueve el mapa
+// Mueve solo el panel: scrollIntoView también corría el mapa de atrás
+const aLaVista = (el: HTMLElement | null) => {
+  const panel = el?.closest('.overflow-y-auto')
+  if (el && panel) panel.scrollTop += Math.max(0, el.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 16)
+}
+
+// Interruptor: apagada se ve apagada, pero con su color y su letra normal, para que no parezca que no funciona
+function BotonCapa({ t, detalle, fondo, icono, activa, onClick }: { t: string; detalle: React.ReactNode; fondo: string; icono: React.ReactNode; activa: boolean; onClick: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={activa} onClick={onClick}
+      className={`flex min-w-0 min-h-11 items-center gap-2 rounded-xl border-[1.5px] px-2.5 py-1.5 text-[13px] leading-tight font-bold text-left text-noche hover:border-marca ${activa ? 'border-gray-300 bg-white' : 'border-gray-200 bg-niebla'}`}>
+      <span className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-white" style={{ background: fondo }}>{icono}</span>
+      <span className="flex-1 min-w-0 md:flex md:items-center md:gap-2">
+        <span className="block md:flex-1">{t}</span>
+        <span className="mt-1 md:mt-0 flex items-center justify-between gap-2">
+          <span className="text-xs text-gray-600 whitespace-nowrap">{detalle}</span>
+          <span aria-hidden className={`w-8 h-[18px] shrink-0 rounded-full p-0.5 transition-colors ${activa ? 'bg-marca' : 'bg-gray-400'}`}>
+            <span className={`block w-3.5 h-3.5 rounded-full bg-white transition-transform ${activa ? 'translate-x-3.5' : ''}`} />
+          </span>
+        </span>
+      </span>
+    </button>
+  )
+}
+
+export function PanelCapas({ visibles, onAlternar, conteo, cargando, fuente, onReintentar, hayObras, m2, onM2, tipoM2, onTipoM2, precios, hayM2 }: {
   visibles: Record<Capa, boolean>; onAlternar: (c: Capa) => void; conteo: (c: Capa) => number | null; cargando: boolean
   fuente: string | null; onReintentar: () => void; hayObras: boolean
-  m2: boolean; onM2: () => void; tipoM2: string; onTipoM2: (t: string) => void; precios: PrecioZona[]
+  m2: boolean; onM2: () => void; tipoM2: string; onTipoM2: (t: string) => void; precios: PrecioZona[]; hayM2: boolean
 }) {
   const conDatos = precios.filter((p) => p.n >= MINIMO_M2).length
+  const mejor = [...precios].sort((a, b) => b.n - a.n)[0]
   return (
     <div>
       <Titulo>¿Qué quieres ver?</Titulo>
+      <p className="text-xs text-gray-600 mt-1">Toca una capa para encenderla o apagarla.</p>
       <div className="mt-3 grid grid-cols-2 md:grid-cols-1 gap-1.5">
         {CAPAS.filter((c) => c.id !== 'obras' || hayObras).map(({ id, t, color, I }) => (
-          <button key={id} type="button" aria-pressed={visibles[id]} onClick={() => onAlternar(id)}
-            className={`flex min-w-0 min-h-11 items-center gap-2 rounded-xl border-[1.5px] px-2.5 py-1.5 text-[13px] leading-tight font-bold text-left ${visibles[id] ? 'border-gray-300 text-noche' : 'border-gray-100 text-gray-500'}`}>
-            <span className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-white" style={{ background: visibles[id] ? color : '#C3CAD9' }}><I className="w-3.5 h-3.5" /></span>
-            <span className="flex-1 min-w-0">{t}</span>
-            {id !== 'carreteras' && <span className="text-xs text-gray-500">{conteo(id) ?? (cargando ? <Loader2 className="w-3 h-3 animate-spin" /> : '—')}</span>}
-          </button>
+          <BotonCapa key={id} t={t} fondo={color} icono={<I className="w-3.5 h-3.5" />} activa={visibles[id]} onClick={() => onAlternar(id)}
+            detalle={id === 'carreteras' ? null : conteo(id) ?? (cargando ? <Loader2 className="w-3 h-3 animate-spin" /> : '—')} />
         ))}
-        <button type="button" aria-pressed={m2} onClick={onM2}
-          className={`flex min-w-0 min-h-11 items-center gap-2 rounded-xl border-[1.5px] px-2.5 py-1.5 text-[13px] leading-tight font-bold text-left ${m2 ? 'border-gray-300 text-noche' : 'border-gray-100 text-gray-500'}`}>
-          <span className="w-6 h-6 rounded-full shrink-0" style={{ background: m2 ? 'linear-gradient(90deg,#DCE6FF,#7F9BEB,#1D3A9E)' : '#C3CAD9' }} />
-          <span className="flex-1">Precio por m²</span>
-        </button>
+        <BotonCapa t="Precio por m²" fondo="linear-gradient(90deg,#7F9BEB,#1D3A9E)" icono={<span className="text-[10px]">m²</span>} activa={m2} onClick={onM2}
+          detalle={hayM2 ? null : 'Faltan datos'} />
       </div>
       {m2 && (
-        <div className="mt-3 rounded-xl bg-niebla p-3 space-y-2.5">
+        <div ref={aLaVista} className="mt-2 rounded-xl bg-niebla p-3 space-y-2.5">
+          {conDatos === 0 && (
+            <p className="text-[13px] text-noche leading-snug">
+              <b>Todavía no se pinta ningún distrito.</b> Hacen falta {MINIMO_M2} publicaciones del mismo tipo en un distrito{mejor ? ` y el que más tiene es ${mejor.distrito}, con ${mejor.n}` : ' y de este tipo no hay ninguna'}. Se pinta solo al llegar a {MINIMO_M2}.
+            </p>
+          )}
           <Chips etiqueta="Precio por m² de" valor={tipoM2} opciones={TIPOS_ZONA.map((t): [string, string] => [t.v, t.plural])} onCambio={onTipoM2} />
-          {conDatos > 0 ? (
+          {conDatos > 0 && (
             <div className="flex gap-3 text-xs text-gray-600">
               {TRAMOS_M2.map((t) => <span key={t.t} className="flex items-center gap-1"><span className="w-3 h-3 rounded-full" style={{ background: t.fondo }} />{t.t}</span>)}
             </div>
-          ) : (
-            <p className="text-[13px] font-bold text-noche">Aún no hay datos suficientes en ningún distrito.</p>
           )}
-          <p className="text-xs text-gray-600 leading-snug">Promedio del precio pedido en lo publicado aquí, no del precio de venta final. Solo se pinta un distrito con {MINIMO_M2} publicaciones o más del mismo tipo.</p>
+          <p className="text-xs text-gray-600 leading-snug">Promedio del precio pedido en lo publicado aquí, no del precio de venta final.{conDatos > 0 && ` Solo se pinta un distrito con ${MINIMO_M2} publicaciones o más del mismo tipo.`}</p>
         </div>
       )}
       {fuente || cargando ? (

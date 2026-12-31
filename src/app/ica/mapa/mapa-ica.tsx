@@ -342,7 +342,7 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
 
       {/* Panel: tarjeta a la izquierda en computadora, hoja desde abajo en celular */}
       {panel && (
-        <section aria-label="Panel del mapa" className="absolute z-10 inset-x-0 bottom-0 max-h-[58%] rounded-t-2xl md:inset-x-auto md:left-3 md:top-[68px] md:bottom-3 md:max-h-none md:h-fit md:max-w-[340px] md:w-[340px] md:rounded-2xl bg-white shadow-xl border border-gray-200 flex flex-col overflow-hidden md:[max-height:calc(100%-80px)]">
+        <section aria-label="Panel del mapa" className="absolute z-10 inset-x-0 bottom-0 max-h-[58%] rounded-t-2xl md:inset-x-auto md:left-3 md:top-[68px] md:bottom-3 md:h-fit md:max-w-[340px] md:w-[340px] md:rounded-2xl bg-white shadow-xl border border-gray-200 flex flex-col overflow-hidden md:max-h-[calc(100%-80px)]">
           <button type="button" onClick={() => setPanel(null)} aria-label="Cerrar panel" className="absolute right-2 top-2 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-white/90 text-gray-500"><X className="w-5 h-5" /></button>
           <div key={`${panel} ${panel === 'propiedad' ? elegida?.slug : ''}`} className="overflow-y-auto p-4">
             {panel === 'buscar' && (
@@ -352,7 +352,7 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
             {panel === 'capas' && (
               <PanelCapas visibles={visibles} onAlternar={(c) => setVisibles((v) => ({ ...v, [c]: !v[c] }))} conteo={conteo} cargando={cargando}
                 fuente={capas ? `${capas.fuente} · consultado el ${capas.fecha}` : null} onReintentar={() => { setCargando(true); pedirCapas() }}
-                hayObras={obras.length > 0} m2={m2} onM2={() => setM2((x) => !x)} tipoM2={tipoM2} onTipoM2={setTipoM2} precios={preciosTipo} />
+                hayObras={obras.length > 0} m2={m2} onM2={() => setM2((x) => !x)} tipoM2={tipoM2} onTipoM2={setTipoM2} precios={preciosTipo} hayM2={precios.some((p) => p.n >= MINIMO_M2)} />
             )}
             {panel === 'obras' && <PanelObras obras={obras} onVer={verObra} />}
             {panel === 'propiedad' && elegida && <PanelPropiedad p={elegida} cercanos={cercanos} cargando={cargando} />}
