@@ -299,6 +299,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
             {/* Trust Score Widget */}
             <TrustScoreWidget
               score={property.trustScore}
+              revisadosEn={property.papelesRevisadosEn}
               statusLegal={property.statusLegal}
               cargasLegales={property.cargasLegales}
               certificadoBusqueda={property.certificadoBusqueda}
@@ -350,7 +351,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                   ? `Busca algo similar a: ${property.title} (vendida)`
                   : estado.valor === 'separada'
                   ? `Avisar si se libera: ${property.title} (separada)`
-                  : `Propiedad: ${property.title} (Trust Score ${property.trustScore}/100)`
+                  : `Propiedad: ${property.title} (${property.papelesRevisadosEn ? `Trust Score ${property.trustScore}/100` : 'papeles declarados por el dueño'})`
               }
             />
           </div>

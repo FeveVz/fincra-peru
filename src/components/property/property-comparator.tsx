@@ -44,20 +44,21 @@ function filas(lista: Property[]): Fila[] {
       },
     },
     {
-      t: 'Trust Score', numero: (p) => p.trustScore, mejor: 'mayor',
+      t: 'Trust Score', numero: (p) => (p.papelesRevisadosEn ? p.trustScore : null), mejor: 'mayor',
       valor: (p) => {
+        if (!p.papelesRevisadosEn) return <span className="text-gray-500">Sin puntaje: papeles sin revisar</span>
         const n = getTrustLevel(p.trustScore)
         return <span className={`inline-flex items-center gap-1.5 font-bold ${n.color}`}><Shield className="w-4 h-4" />{p.trustScore}/100 · {n.label}</span>
       },
     },
     {
-      t: 'Papeles',
+      t: 'Estado legal',
       valor: (p) => (
         <span className="inline-flex items-center gap-1">
-          {p.statusLegal === 'Saneado' ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+          {!p.papelesRevisadosEn ? null : p.statusLegal === 'Saneado' ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
             : p.statusLegal === 'En Trámite' ? <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
             : <XCircle className="w-3.5 h-3.5 text-red-500" />}
-          {p.statusLegal}
+          {p.statusLegal}{!p.papelesRevisadosEn && ' (según el dueño)'}
         </span>
       ),
     },

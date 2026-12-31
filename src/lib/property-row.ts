@@ -4,7 +4,7 @@ import { aSlug } from '@/lib/property-utils'
 // Solo convierte los campos que llegan: sirve para crear y para editar una parte.
 
 const TEXTO = ['title', 'description', 'operationType', 'propertyType', 'department', 'province', 'district', 'statusLegal', 'estado'] as const
-const TEXTO_OPCIONAL = ['address', 'zone', 'zonificacion', 'cargasLegales', 'certificadoBusqueda', 'materialConstruccion', 'imageUrl', 'kuulaUrl', 'droneVideoUrl'] as const
+const TEXTO_OPCIONAL = ['address', 'zone', 'zonificacion', 'papelesRevisadosEn', 'cargasLegales', 'certificadoBusqueda', 'materialConstruccion', 'imageUrl', 'kuulaUrl', 'droneVideoUrl'] as const
 const NUMERO = ['latitude', 'longitude', 'areaTotal', 'areaBuilt', 'areaFront', 'fondo', 'price', 'impuestoPredial', 'comparisonMarket'] as const
 const ENTERO = ['trustScore', 'dormitorios', 'banos', 'estacionamiento', 'pisos', 'anoConstruccion'] as const
 const JSON_TEXTO = { urbanServices: '{}', imageGallery: '[]', features: '[]' } as const

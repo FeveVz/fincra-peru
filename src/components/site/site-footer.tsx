@@ -13,7 +13,7 @@ export function SiteFooter() {
             </div>
             <p className="text-sm text-luz font-semibold mb-2">{BRAND.tagline}</p>
             <p className="text-xs text-white/65 leading-relaxed">
-              Plataforma inmobiliaria que prioriza la transparencia, la verificación legal y los datos técnicos
+              Plataforma inmobiliaria que prioriza la transparencia, el estado legal a la vista y los datos técnicos
               por encima de la publicidad engañosa. Operamos en Ica.
             </p>
             <Link href="/propiedades" className="inline-block mt-3 text-xs font-semibold text-white hover:text-luz">
@@ -23,7 +23,7 @@ export function SiteFooter() {
           <div>
             <h4 className="text-sm font-semibold text-white mb-3">Legal</h4>
             <div className="space-y-2">
-              <p className="text-xs text-white/65">Los Trust Scores son indicativos informativos basados en verificación documentaria.</p>
+              <p className="text-xs text-white/65">El Trust Score aparece solo cuando revisamos los papeles de la propiedad. En las demás, los datos legales los declara el dueño.</p>
               <p className="text-xs text-white/65">Las calculadoras de cierre son estimaciones basadas en tarifas promedio 2026.</p>
               <p className="text-xs text-white/65">Consulte siempre a un abogado especializado antes de realizar cualquier transacción inmobiliaria.</p>
             </div>

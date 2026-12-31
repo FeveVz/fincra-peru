@@ -123,7 +123,6 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
       longitude: gps ? gps[0] : null,
       areaTotal: area,
       price: precio,
-      trustScore: papeles === 'Saneado' ? '70' : papeles === 'En Trámite' ? '45' : '25',
       statusLegal: papeles,
       dormitorios: conCuartos ? dorm || null : null,
       banos: conCuartos ? banos || null : null,

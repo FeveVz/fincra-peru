@@ -24,6 +24,8 @@ export interface Property {
   price: number
   precioM2: number
   trustScore: number
+  // Día en que se revisaron los papeles (AAAA-MM-DD). Sin fecha: son los que declara el dueño
+  papelesRevisadosEn?: string | null
   statusLegal: string
   cargasLegales: string | null
   impuestoPredial: number | null

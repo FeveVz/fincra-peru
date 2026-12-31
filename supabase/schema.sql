@@ -23,6 +23,7 @@ create table if not exists public.properties (
   price double precision not null,
   precio_m2 double precision not null,
   trust_score integer not null default 50,
+  papeles_revisados_en date,
   status_legal text not null default 'En Trámite',
   cargas_legales text,
   impuesto_predial double precision,

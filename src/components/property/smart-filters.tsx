@@ -17,7 +17,7 @@ interface Props {
 
 // Atajos: se prenden y se apagan al tocarlos
 const ATAJOS: { t: string; icono: typeof Shield; pone: Partial<Filtros> }[] = [
-  { t: 'Mayor seguridad legal', icono: Shield, pone: { orden: 'papeles' } },
+  { t: 'Revisadas primero', icono: Shield, pone: { orden: 'papeles' } },
   { t: 'Bajo el precio de su zona', icono: TrendingDown, pone: { orden: 'bajo_zona' } },
   { t: 'Solo saneados', icono: BadgeCheck, pone: { legal: 'Saneado' } },
 ]

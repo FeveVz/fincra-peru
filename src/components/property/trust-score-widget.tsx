@@ -1,10 +1,13 @@
 'use client'
 
-import { getTrustLevel } from '@/lib/property-utils'
-import { Shield, AlertTriangle, CheckCircle2, Info } from 'lucide-react'
+import Link from 'next/link'
+import { fechaCorta, getTrustLevel } from '@/lib/property-utils'
+import { FileText, Shield, AlertTriangle, CheckCircle2, Info } from 'lucide-react'
 
 interface TrustScoreWidgetProps {
   score: number
+  // Día en que se revisaron los papeles; sin fecha no se muestra puntaje
+  revisadosEn?: string | null
   statusLegal: string
   cargasLegales?: string | null
   certificadoBusqueda?: string | null
@@ -13,6 +16,7 @@ interface TrustScoreWidgetProps {
 
 export function TrustScoreWidget({
   score,
+  revisadosEn,
   statusLegal,
   cargasLegales,
   certificadoBusqueda,
@@ -50,12 +54,47 @@ export function TrustScoreWidget({
     },
   ]
 
+  if (compact && !revisadosEn) {
+    return (
+      <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white text-gray-700">
+        <FileText className="w-3.5 h-3.5 text-gray-500" />
+        <span className="text-xs font-semibold">Declarado por el dueño</span>
+      </div>
+    )
+  }
+
   if (compact) {
     return (
       <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full ${trust.bgColor}`}>
         <Shield className={`w-4 h-4 ${trust.color}`} />
         <span className={`text-sm font-bold ${trust.color}`}>{score}/100</span>
         <span className={`text-xs ${trust.color}`}>• {trust.label}</span>
+      </div>
+    )
+  }
+
+  if (!revisadosEn) {
+    return (
+      <div className="rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-noche text-white px-5 py-3 flex items-center gap-2">
+          <FileText className="w-5 h-5 text-white/70" />
+          <h3 className="font-semibold text-sm">Papeles declarados por el dueño</h3>
+        </div>
+        <div className="p-5">
+          <p className="text-sm text-gray-700">Todavía no revisamos los papeles de esta propiedad. Esto es lo que declara el dueño:</p>
+          <dl className="mt-4 space-y-3">
+            {legalItems.map((item) => (
+              <div key={item.label}>
+                <dt className="text-xs font-medium text-gray-500">{item.label}</dt>
+                <dd className={`text-sm ${item.status === 'sin_dato' ? 'text-gray-500' : 'font-semibold text-gray-900'}`}>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 bg-gray-50 rounded-lg p-3 text-xs text-gray-600 leading-relaxed">
+            Antes de separar, pide la partida de SUNARP y consulta con un abogado.{' '}
+            <Link href="/guias/papeles-antes-de-comprar-en-ica" className="font-semibold text-marca underline">Qué papeles revisar</Link>
+          </p>
+        </div>
       </div>
     )
   }
@@ -102,6 +141,7 @@ export function TrustScoreWidget({
           <div className="mt-2 text-center">
             <span className={`text-sm font-bold ${trust.color}`}>{trust.label}</span>
             <p className="text-xs text-gray-500 mt-1 max-w-[200px]">{trust.description}</p>
+            <p className="text-xs font-semibold text-gray-700 mt-2">Papeles revisados el {fechaCorta(revisadosEn)}</p>
           </div>
         </div>
 
@@ -131,7 +171,7 @@ export function TrustScoreWidget({
         <div className="mt-4 flex items-start gap-2 bg-gray-50 rounded-lg p-3">
           <Info className="w-3.5 h-3.5 text-gray-400 mt-0.5 shrink-0" />
           <p className="text-[11px] text-gray-500 leading-relaxed">
-            Trust Score es un indicador basado en verificación documentaria. No reemplaza la asesoría legal profesional.
+            Trust Score resume los papeles que revisamos en esa fecha. No reemplaza la asesoría legal profesional.
             Consulte a un abogado antes de cualquier transacción.
           </p>
         </div>

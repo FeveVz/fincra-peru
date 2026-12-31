@@ -8,7 +8,7 @@ import { FormPublica } from './form-publica'
 
 export const metadata: Metadata = {
   title: 'Publica tu propiedad en Ica: venta o alquiler | MiPropiedad.pe',
-  description: 'Publica tu terreno, casa, departamento o local en Ica con ficha técnica y papeles revisados. Déjanos tus datos y te llamamos.',
+  description: 'Publica tu terreno, casa, departamento o local en Ica con ficha técnica, fotos y precio por m². Déjanos tus datos y te llamamos.',
   alternates: { canonical: `${SITE_URL}/publica` },
   robots: { index: INDEXAR, follow: true },
 }
