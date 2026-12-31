@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -43,182 +44,72 @@ export interface Property {
   features: string
   featured: boolean
   active: boolean
-  // disponible | separada | vendida (columna opcional en la base)
+  // disponible | separada | vendida
   estado?: string
   vendidaEn?: string | null
-  views: number
   createdAt: string
   updatedAt: string
 }
 
-interface PropertyStore {
-  // Properties list
-  properties: Property[]
-  filteredProperties: Property[]
-  selectedProperty: Property | null
-  isLoading: boolean
-  
-  // Comparison
-  compareList: Property[]
-  // Favoritas (se guardan en el navegador, sin cuenta)
-  favoritos: Property[]
-  
-  // Filters
-  filters: {
-    department: string
-    district: string
-    propertyType: string
-    operation: string
-    statusLegal: string
-    sortBy: string
-    search: string
-    minTrust: number | null
-    maxPrice: number | null
-  }
-  
-  // Active view
-  activeView: 'grid' | 'detail' | 'compare' | 'calculator'
-  
-  // Actions
-  setProperties: (properties: Property[]) => void
-  setSelectedProperty: (property: Property | null) => void
-  setActiveView: (view: 'grid' | 'detail' | 'compare' | 'calculator') => void
-  setFilter: (key: string, value: string | number | null) => void
-  resetFilters: () => void
-  setFilters: (partial: Partial<typeof defaultFilters>) => void
-  toggleCompare: (property: Property) => void
-  toggleFavorito: (property: Property) => void
-  removeFromCompare: (id: string) => void
-  clearCompare: () => void
-  getCompareCount: () => number
+export const MAX_COMPARAR = 3
+const MAX_FAVORITAS = 50
+
+// Comparador y favoritas, guardados en este navegador (sin cuenta). Se guarda solo el
+// código de cada propiedad: el precio, el estado y las fotos siempre salen de lo publicado hoy.
+interface Guardados {
+  comparar: string[]
+  favoritas: string[]
+  alternarComparar: (id: string) => void
+  alternarFavorita: (id: string) => void
+  vaciarComparar: () => void
+  // Quita las que ya no están publicadas
+  depurar: (vigentes: string[]) => void
 }
 
-export const defaultFilters = {
-  department: 'all',
-  district: 'all',
-  propertyType: 'all',
-  operation: 'all',
-  statusLegal: 'all',
-  sortBy: 'trust_desc',
-  search: '',
-  minTrust: null as number | null,
-  maxPrice: null as number | null,
+const useGuardadosStore = create<Guardados>()(
+  persist(
+    (set, get) => ({
+      comparar: [],
+      favoritas: [],
+      alternarComparar: (id) => {
+        const { comparar } = get()
+        if (comparar.includes(id)) set({ comparar: comparar.filter((x) => x !== id) })
+        else if (comparar.length < MAX_COMPARAR) set({ comparar: [...comparar, id] })
+      },
+      alternarFavorita: (id) => {
+        const { favoritas } = get()
+        set({ favoritas: favoritas.includes(id) ? favoritas.filter((x) => x !== id) : [id, ...favoritas].slice(0, MAX_FAVORITAS) })
+      },
+      vaciarComparar: () => set({ comparar: [] }),
+      depurar: (vigentes) => {
+        const { comparar, favoritas } = get()
+        const c = comparar.filter((id) => vigentes.includes(id))
+        const f = favoritas.filter((id) => vigentes.includes(id))
+        if (c.length !== comparar.length || f.length !== favoritas.length) set({ comparar: c, favoritas: f })
+      },
+    }),
+    {
+      name: 'mp-comparar',
+      version: 1,
+      partialize: (s) => ({ comparar: s.comparar, favoritas: s.favoritas }),
+      // Antes se guardaba la propiedad entera (con su precio de ese día)
+      migrate: (viejo) => {
+        const v = (viejo ?? {}) as { compareList?: { id: string }[]; favoritos?: { id: string }[] }
+        return { comparar: (v.compareList ?? []).map((p) => p.id), favoritas: (v.favoritos ?? []).map((p) => p.id) } as Guardados
+      },
+    },
+  ),
+)
+
+// En el servidor no hay nada guardado: hasta que la página carga en el navegador, todo va vacío
+const sinCambios = () => () => {}
+export function useMontado() {
+  return useSyncExternalStore(sinCambios, () => true, () => false)
 }
 
-export const usePropertyStore = create<PropertyStore>()(persist((set, get) => ({
-  properties: [],
-  filteredProperties: [],
-  selectedProperty: null,
-  isLoading: false,
-  compareList: [],
-  favoritos: [],
-  filters: defaultFilters,
-  activeView: 'grid',
-  
-  setProperties: (properties) => {
-    const { filters } = get()
-    const filtered = applyFilters(properties, filters)
-    set({ properties, filteredProperties: filtered })
-  },
-  
-  setSelectedProperty: (property) => set({ selectedProperty: property, activeView: property ? 'detail' : 'grid' }),
-  setActiveView: (view) => set({ activeView: view }),
-  setFilter: (key, value) => {
-    const newFilters = { ...get().filters, [key]: value }
-    const filtered = applyFilters(get().properties, newFilters)
-    set({ filters: newFilters, filteredProperties: filtered })
-  },
-  setFilters: (partial) => {
-    const newFilters = { ...get().filters, ...partial }
-    set({ filters: newFilters, filteredProperties: applyFilters(get().properties, newFilters) })
-  },
-  resetFilters: () => {
-    const filtered = applyFilters(get().properties, defaultFilters)
-    set({ filters: defaultFilters, filteredProperties: filtered })
-  },
-  toggleCompare: (property) => {
-    const { compareList } = get()
-    const exists = compareList.find((p) => p.id === property.id)
-    if (exists) {
-      set({ compareList: compareList.filter((p) => p.id !== property.id) })
-    } else if (compareList.length < 3) {
-      set({ compareList: [...compareList, property] })
-    }
-  },
-  toggleFavorito: (property) => {
-    const { favoritos } = get()
-    set({ favoritos: favoritos.some((p) => p.id === property.id) ? favoritos.filter((p) => p.id !== property.id) : [property, ...favoritos].slice(0, 50) })
-  },
-  removeFromCompare: (id) => {
-    set({ compareList: get().compareList.filter((p) => p.id !== id) })
-  },
-  clearCompare: () => set({ compareList: [] }),
-  getCompareCount: () => get().compareList.length,
-}), {
-  // Comparador y favoritas se guardan en el navegador: siguen al pasar de una ficha a otra
-  name: 'mp-comparar',
-  partialize: (s) => ({ compareList: s.compareList, favoritos: s.favoritos }),
-}))
-
-export function applyFilters(properties: Property[], filters: typeof defaultFilters) {
-  let result = [...properties]
-  
-  if (filters.department && filters.department !== 'all') {
-    result = result.filter((p) => p.department === filters.department)
-  }
-  if (filters.district && filters.district !== 'all') {
-    result = result.filter((p) => p.district === filters.district)
-  }
-  if (filters.propertyType && filters.propertyType !== 'all') {
-    result = result.filter((p) => p.propertyType === filters.propertyType)
-  }
-  if (filters.operation && filters.operation !== 'all') {
-    result = result.filter((p) => (p.operationType || 'venta') === filters.operation)
-  }
-  if (filters.statusLegal && filters.statusLegal !== 'all') {
-    result = result.filter((p) => p.statusLegal === filters.statusLegal)
-  }
-  if (filters.search) {
-    // Cada palabra debe aparecer en algún dato (ej. «terreno pueblo nuevo»)
-    const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    const words = norm(filters.search).split(/\s+/).filter(Boolean)
-    result = result.filter((p) => {
-      const hay = norm(
-        [p.title, p.description, p.district, p.province, p.department, p.zone ?? '', p.propertyType.replace('_', ' ')].join(' ')
-      )
-      return words.every((w) => hay.includes(w))
-    })
-  }
-  if (filters.maxPrice) {
-    result = result.filter((p) => p.price <= (filters.maxPrice ?? Infinity))
-  }
-  if (filters.minTrust) {
-    result = result.filter((p) => p.trustScore >= (filters.minTrust ?? 0))
-  }
-  
-  // Sort
-  switch (filters.sortBy) {
-    case 'price_asc':
-      result.sort((a, b) => a.price - b.price)
-      break
-    case 'price_desc':
-      result.sort((a, b) => b.price - a.price)
-      break
-    case 'trust_desc':
-    case 'mayor_seguridad':
-      result.sort((a, b) => b.trustScore - a.trustScore)
-      break
-    case 'plusvalia':
-    case 'mejor_plusvalia':
-      result.sort((a, b) => (b.comparisonMarket ?? 0) - (a.comparisonMarket ?? 0))
-      break
-    default:
-      result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-  }
-
-  // Las vendidas van al final (se muestran como referencia, no como oferta)
-  const vendida = (p: Property) => (p.estado === 'vendida' ? 1 : 0)
-  result.sort((a, b) => vendida(a) - vendida(b))
-
-  return result
+export function useGuardados() {
+  const s = useGuardadosStore()
+  const montado = useMontado()
+  const nada: string[] = []
+  return montado ? { ...s, montado } : { ...s, montado, comparar: nada, favoritas: nada }
 }

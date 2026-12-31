@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl'
@@ -71,8 +72,6 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
   useEffect(() => {
     let vivo = true
     let reloj: ReturnType<typeof setTimeout> | undefined
-    setBase('cargando')
-    setSinCalles(false)
     ;(async () => {
       const mod = await import('maplibre-gl')
       const maplibregl = ((mod as unknown as { default?: typeof mod }).default ?? mod) as typeof mod
@@ -102,7 +101,6 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
 
       m.on('load', async () => {
         clearTimeout(reloj)
-        setBase('listo')
         const vacio = { type: 'FeatureCollection' as const, features: [] }
         m.addSource('carreteras', { type: 'geojson', data: vacio })
         m.addLayer({ id: 'carreteras', type: 'line', source: 'carreteras', paint: { 'line-color': '#0E1A3D', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.5, 14, 5] } })
@@ -146,17 +144,27 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
           m.on('mouseleave', c.id, () => (m.getCanvas().style.cursor = ''))
         }
 
+        setBase('listo')
         const d = await capas.current
+        if (!vivo) return
         if (d) for (const c of ['universidades', 'comercio', 'carreteras'] as const) (m.getSource(c) as GeoJSONSource).setData(d[c])
       })
     })()
     return () => { vivo = false; clearTimeout(reloj); mapa.current?.remove(); mapa.current = null }
   }, [propiedades, intento])
 
+  // Prende o apaga cada capa. También al terminar de cargar o al reintentar
+  useEffect(() => {
+    const m = mapa.current
+    if (base !== 'listo' || !m) return
+    for (const { id } of CAPAS) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', visibles[id] ? 'visible' : 'none')
+  }, [visibles, base])
+
+  const reintentar = () => { setBase('cargando'); setSinCalles(false); setIntento((n) => n + 1) }
+
   const alternar = (c: Capa) => {
     const v = !visibles[c]
     setVisibles((x) => ({ ...x, [c]: v }))
-    mapa.current?.setLayoutProperty(c, 'visibility', v ? 'visible' : 'none')
   }
 
   return (
@@ -171,7 +179,7 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
       {base === 'listo' && sinCalles && (
         <div className="absolute left-1/2 -translate-x-1/2 top-3 md:top-auto md:bottom-3 max-w-[calc(100%-1.5rem)] bg-white rounded-xl border border-gray-200 shadow-xl px-4 py-2 flex items-center gap-3 text-sm">
           <span className="text-noche">No cargó el mapa de calles. Los puntos siguen visibles.</span>
-          <button type="button" onClick={() => setIntento((n) => n + 1)} className="font-bold text-marca shrink-0">Reintentar</button>
+          <button type="button" onClick={reintentar} className="font-bold text-marca shrink-0">Reintentar</button>
         </div>
       )}
       {base === 'fallo' && (
@@ -180,8 +188,8 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
             <p className="font-bold text-noche">El mapa no cargó</p>
             <p className="text-sm text-gray-600 mt-1">El servicio del mapa no respondió. Revisa tu conexión y vuelve a intentar, o mira las propiedades en lista.</p>
             <div className="mt-4 flex gap-2 justify-center">
-              <button type="button" onClick={() => setIntento((n) => n + 1)} className="h-10 px-4 rounded-lg bg-marca text-white text-sm font-bold">Reintentar</button>
-              <a href="/propiedades" className="h-10 px-4 rounded-lg border-[1.5px] border-marca text-marca text-sm font-bold inline-flex items-center">Ver en lista</a>
+              <button type="button" onClick={reintentar} className="h-10 px-4 rounded-lg bg-marca text-white text-sm font-bold">Reintentar</button>
+              <Link href="/propiedades" className="h-10 px-4 rounded-lg border-[1.5px] border-marca text-marca text-sm font-bold inline-flex items-center">Ver en lista</Link>
             </div>
           </div>
         </div>
@@ -198,10 +206,10 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
           <div className="grid grid-cols-2 md:grid-cols-1 gap-2 mt-3">
             {CAPAS.map(({ id, t, color, I }) => (
               <button key={id} type="button" onClick={() => alternar(id)}
-                className={`flex items-center gap-2 rounded-xl border-[1.5px] px-3 py-2 text-sm font-bold text-left ${visibles[id] ? 'border-gray-300 text-noche' : 'border-gray-100 text-gray-400'}`}>
+                className={`flex min-w-0 items-center gap-1.5 min-[360px]:gap-2 rounded-xl border-[1.5px] px-2 min-[360px]:px-3 py-2 text-xs min-[360px]:text-sm font-bold text-left ${visibles[id] ? 'border-gray-300 text-noche' : 'border-gray-100 text-gray-400'}`}>
                 <span className="w-3 h-3 rounded-full shrink-0" style={{ background: visibles[id] ? color : '#D7DCE8' }} />
                 <I className="w-4 h-4 shrink-0" />
-                <span className="flex-1">{t}</span>
+                <span className="flex-1 min-w-0 truncate">{t}</span>
                 <span className="text-xs text-gray-500">{conteo[id] ?? (cargando ? <Loader2 className="w-3 h-3 animate-spin" /> : '—')}</span>
               </button>
             ))}

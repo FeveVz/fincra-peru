@@ -1,6 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Foto } from '@/components/site/foto'
+import { BotonComparar } from './boton-comparar'
 import { Property } from '@/stores/property-store'
 import { BotonFavorito } from './boton-favorito'
 import { TrustScoreWidget } from './trust-score-widget'
@@ -11,6 +14,8 @@ import {
   getPropertyTypeLabel,
   getStatusLegalColor,
   getEstadoComercial,
+  nombreServicio,
+  servicioDisponible,
   parseJSON,
 } from '@/lib/property-utils'
 import {
@@ -20,7 +25,6 @@ import {
   BedDouble,
   Bath,
   Car,
-  GitCompareArrows,
   Eye,
   TrendingDown,
   TrendingUp,
@@ -28,22 +32,11 @@ import {
   Building2,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
-interface HonestPropertyCardProps {
-  property: Property
-  onSelect: (property: Property) => void
-  onCompare: (property: Property) => void
-  isComparing?: boolean
-}
-
-export function HonestPropertyCard({
-  property,
-  onSelect,
-  onCompare,
-  isComparing = false,
-}: HonestPropertyCardProps) {
+export function HonestPropertyCard({ property }: { property: Property }) {
+  const router = useRouter()
+  const ficha = `/propiedades/${property.slug}`
   const urbanServices = parseJSON<Record<string, string>>(property.urbanServices, {})
   const statusColor = getStatusLegalColor(property.statusLegal)
   const comparisonPercent = property.comparisonMarket ?? 0
@@ -52,20 +45,20 @@ export function HonestPropertyCard({
 
   return (
     <Card
-      className="group overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer border-gray-200"
+      className="gap-0 py-0 group overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer border-gray-200"
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('a')) return
-        onSelect(property)
+        router.push(ficha)
       }}
     >
       {/* Image */}
       <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
         {property.imageUrl ? (
-          <img
+          <Foto
             src={property.imageUrl}
             alt={property.title}
-            className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${estado.valor === 'vendida' ? 'grayscale opacity-80' : ''}`}
-            loading="lazy"
+            sizes="(min-width: 1024px) 400px, (min-width: 768px) 50vw, 100vw"
+            className={`object-cover group-hover:scale-105 transition-transform duration-500 ${estado.valor === 'vendida' ? 'grayscale opacity-80' : ''}`}
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gray-200">
@@ -133,10 +126,10 @@ export function HonestPropertyCard({
       </div>
 
       {/* Content */}
-      <div className="p-4">
+      <div className="p-4 flex flex-1 flex-col">
         {/* Title & Location */}
         <h3 className="font-semibold text-gray-900 text-sm leading-tight line-clamp-2 mb-1">
-          <Link href={`/propiedades/${property.slug}`} className="hover:text-marca">
+          <Link href={ficha} className="hover:text-marca">
             {property.title}
           </Link>
         </h3>
@@ -158,30 +151,30 @@ export function HonestPropertyCard({
         </div>
 
         {/* Quick Stats */}
-        <div className="flex items-center gap-3 text-xs text-gray-600 mb-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 mb-3">
           <div className="flex items-center gap-1">
             <Maximize className="w-3.5 h-3.5" />
             <span>{formatArea(property.areaTotal)}</span>
           </div>
-          {property.areaBuilt && (
+          {Number(property.areaBuilt) > 0 && (
             <div className="flex items-center gap-1">
               <Ruler className="w-3.5 h-3.5" />
-              <span>{formatArea(property.areaBuilt)} const.</span>
+              <span>{formatArea(Number(property.areaBuilt))} const.</span>
             </div>
           )}
-          {property.dormitorios && (
+          {Number(property.dormitorios) > 0 && (
             <div className="flex items-center gap-1">
               <BedDouble className="w-3.5 h-3.5" />
               <span>{property.dormitorios}D</span>
             </div>
           )}
-          {property.banos && (
+          {Number(property.banos) > 0 && (
             <div className="flex items-center gap-1">
               <Bath className="w-3.5 h-3.5" />
               <span>{property.banos}B</span>
             </div>
           )}
-          {property.estacionamiento && (
+          {Number(property.estacionamiento) > 0 && (
             <div className="flex items-center gap-1">
               <Car className="w-3.5 h-3.5" />
               <span>{property.estacionamiento}</span>
@@ -190,6 +183,7 @@ export function HonestPropertyCard({
         </div>
 
         {/* Urban Services Status */}
+        {Object.keys(urbanServices).length > 0 && (
         <div className="mb-3">
           <p className="text-[10px] text-gray-400 uppercase font-medium mb-1.5">Servicios Urbanos</p>
           <div className="flex flex-wrap gap-1.5">
@@ -198,16 +192,17 @@ export function HonestPropertyCard({
                 key={key}
                 variant="outline"
                 className={`text-[10px] px-2 py-0 ${
-                  value === 'No disponible' || value === 'Sin cobertura'
+                  !servicioDisponible(value)
                     ? 'border-red-200 text-red-600 bg-red-50'
                     : 'border-emerald-200 text-emerald-700 bg-emerald-50'
                 }`}
               >
-                {key.charAt(0).toUpperCase() + key.slice(1)}: {value}
+                {nombreServicio(key)}: {value}
               </Badge>
             ))}
           </div>
         </div>
+        )}
 
         {/* Honest Technical Note */}
         <div className="bg-amber-50 border border-amber-100 rounded-lg p-2 mb-3">
@@ -219,32 +214,13 @@ export function HonestPropertyCard({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2">
-          <Button
-            variant="default"
-            className="flex-1 text-xs h-9"
-            onClick={(e) => {
-              e.stopPropagation()
-              onSelect(property)
-            }}
-          >
+        <div className="mt-auto flex items-center gap-2">
+          <Link href={ficha} className="flex-1 inline-flex items-center justify-center h-9 px-2 rounded-md bg-marca text-white text-xs font-bold whitespace-nowrap hover:bg-marca-hover">
             <Eye className="w-3.5 h-3.5 mr-1.5" />
-            Ver Ficha Técnica
-          </Button>
-          <Button
-            variant={isComparing ? 'default' : 'outline'}
-            size="sm"
-            className={`h-9 px-3 text-xs ${isComparing ? 'bg-marca hover:bg-marca-hover' : ''}`}
-            aria-label={isComparing ? 'Quitar del comparador' : 'Agregar al comparador'}
-            onClick={(e) => {
-              e.stopPropagation()
-              onCompare(property)
-            }}
-          >
-            <GitCompareArrows className="w-3.5 h-3.5 mr-1.5" />
-            {isComparing ? 'Comparando' : 'Comparar'}
-          </Button>
-          <BotonFavorito property={property} />
+            Ver ficha
+          </Link>
+          <BotonComparar id={property.id} />
+          <BotonFavorito id={property.id} />
         </div>
       </div>
     </Card>

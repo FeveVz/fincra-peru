@@ -1,123 +1,56 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { formatPrice, getPropertyTypeLabel } from '@/lib/property-utils'
+import { useCallback, useState } from 'react'
+import type { Property } from '@/stores/property-store'
 
-interface Property {
-  id: string
-  title: string
-  slug: string
-  propertyType: string
-  department: string
-  province: string
-  district: string
-  price: number
-  areaTotal: number
-  precioM2: number
-  trustScore: number
-  statusLegal: string
-  active: boolean
-  featured: boolean
-  imageUrl: string | null
-  views: number
-  createdAt: string
-  [key: string]: unknown
+// Explica en simple por qué no se pudo (lo que responde el servidor)
+async function motivoError(res: Response): Promise<string> {
+  if (res.status === 401) return 'Tu sesión venció. Escribe tu clave y vuelve a tocar el botón.'
+  if (res.status === 429) return 'Demasiados intentos seguidos. Espera un minuto y vuelve a tocar el botón.'
+  const data = await res.json().catch(() => null)
+  const msg: string = typeof data?.error === 'string' ? data.error : ''
+  if (/duplicate key|slug/i.test(msg)) return 'Ya existe una propiedad con esa dirección web. Cambia el título y vuelve a intentar.'
+  if (/fetch failed|ECONN|timeout/i.test(msg)) return 'La base de datos no respondió. Espera un momento e inténtalo otra vez.'
+  if (res.status >= 500 || !msg) return `El servidor no respondió (error ${res.status}). Espera un momento e inténtalo otra vez.`
+  return msg
 }
 
 export function useAdminProperties() {
   const [properties, setProperties] = useState<Property[]>([])
   const [loading, setLoading] = useState(true)
-  const [stats, setStats] = useState({
-    total: 0,
-    active: 0,
-    featured: 0,
-    avgTrust: 0,
-    totalValue: 0,
-    byDepartment: {} as Record<string, number>,
-    byStatusLegal: { Saneado: 0, 'En Trámite': 0, Posesión: 0 },
-  })
+  const [error, setError] = useState('')
 
   // useCallback: la función debe ser la misma en cada render; si cambia, el panel
   // vuelve a pedir la lista sin parar (bucle que disparaba el límite de 60/min)
-  const fetchProperties = useCallback(async () => {
+  const cargar = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch('/api/properties')
-      const data = await res.json()
-      if (data.properties) {
-        const props = data.properties as Property[]
-        setProperties(props)
-        updateStats(props)
-      }
-    } catch (err) {
-      console.error('Error:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  const updateStats = (props: Property[]) => {
-    const active = props.filter((p) => p.active)
-    setStats({
-      total: props.length,
-      active: active.length,
-      featured: active.filter((p) => p.featured).length,
-      avgTrust: props.length > 0 ? Math.round(props.reduce((a, p) => a + p.trustScore, 0) / props.length) : 0,
-      totalValue: props.reduce((a, p) => a + p.price, 0),
-      byDepartment: props.reduce((acc, p) => {
-        acc[p.department] = (acc[p.department] || 0) + 1
-        return acc
-      }, {} as Record<string, number>),
-      byStatusLegal: {
-        Saneado: props.filter((p) => p.statusLegal === 'Saneado').length,
-        'En Trámite': props.filter((p) => p.statusLegal === 'En Trámite').length,
-        Posesión: props.filter((p) => p.statusLegal === 'Posesión').length,
-      },
-    })
-  }
-
-  const deleteProperty = async (id: string) => {
-    try {
-      const res = await fetch(`/api/properties/${id}`, { method: 'DELETE' })
+      const res = await fetch('/api/properties?panel=1')
       if (res.ok) {
-        await fetchProperties()
-        return true
-      }
-      return false
+        setProperties((await res.json()).properties)
+        setError('')
+      } else setError(await motivoError(res))
     } catch {
-      return false
+      setError('No hay conexión a internet. Revisa tu señal e inténtalo otra vez.')
     }
-  }
-
-  const toggleActive = async (property: Property) => {
-    try {
-      const res = await fetch(`/api/properties/${property.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ active: !property.active }),
-      })
-      if (res.ok) await fetchProperties()
-    } catch (err) {
-      console.error('Error:', err)
-    }
-  }
-
-  const toggleFeatured = async (property: Property) => {
-    try {
-      const res = await fetch(`/api/properties/${property.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ featured: !property.featured }),
-      })
-      if (res.ok) await fetchProperties()
-    } catch (err) {
-      console.error('Error:', err)
-    }
-  }
-
-  useEffect(() => {
-    fetchProperties()
+    setLoading(false)
   }, [])
 
-  return { properties, loading, stats, fetchProperties, deleteProperty, toggleActive, toggleFeatured }
+  // Crea (sin id), edita o elimina. Devuelve true, o el motivo por el que no se pudo
+  const guardar = useCallback(async (metodo: 'POST' | 'PUT' | 'DELETE', id: string | null, datos?: Record<string, unknown>): Promise<true | string> => {
+    try {
+      const res = await fetch(id ? `/api/properties/${id}` : '/api/properties', {
+        method: metodo,
+        headers: { 'Content-Type': 'application/json' },
+        body: datos && JSON.stringify(datos),
+      })
+      if (!res.ok) return motivoError(res)
+      await cargar()
+      return true
+    } catch {
+      return 'No hay conexión a internet. Revisa tu señal e inténtalo otra vez.'
+    }
+  }, [cargar])
+
+  return { properties, loading, error, cargar, guardar }
 }

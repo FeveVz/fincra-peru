@@ -8,8 +8,12 @@ import { formatPrice, formatArea, getPropertyTypeLabel, getEstadoComercial } fro
 import { SiteFooter } from '@/components/site/site-footer'
 import { FichaCliente } from './ficha-cliente'
 import { CompareBar } from '@/components/site/compare-bar'
+import { Foto } from '@/components/site/foto'
+import { JsonLd } from '@/components/site/json-ld'
 
 export const dynamic = 'force-dynamic'
+
+const fotoAbsoluta = (f: string | null) => (f ? new URL(f, SITE_URL).href : undefined)
 
 type Params = { params: Promise<{ slug: string }> }
 
@@ -24,14 +28,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     ? `${tipo} de ${formatArea(p.areaTotal)} en alquiler en ${p.district}, ${p.province}. ${formatPrice(p.price)} al mes. Ficha técnica, fotos y qué hay cerca.`
     : `${tipo} de ${formatArea(p.areaTotal)} en ${p.district}, ${p.province}. ${formatPrice(p.price)}. Estado legal: ${p.statusLegal}. Ficha técnica, precio por m² y calculadora de cierre.`
   const url = `${SITE_URL}/propiedades/${p.slug}`
-  const img = p.imageUrl ? (p.imageUrl.startsWith('http') ? p.imageUrl : `${SITE_URL}${p.imageUrl}`) : undefined
+  const img = fotoAbsoluta(p.imageUrl) ?? `${SITE_URL}/og.jpg`
   return {
     title,
     description,
     alternates: { canonical: url },
     // Las de muestra nunca se indexan
     robots: { index: INDEXAR && !esDemo(p.slug), follow: true },
-    openGraph: { title, description, url, type: 'website', locale: 'es_PE', siteName: 'MiPropiedad.pe', images: img ? [img] : undefined },
+    openGraph: { title, description, url, type: 'website', locale: 'es_PE', siteName: 'MiPropiedad.pe', images: [img] },
   }
 }
 
@@ -54,9 +58,9 @@ export default async function FichaPage({ params }: Params) {
     '@context': 'https://schema.org',
     '@type': 'RealEstateListing',
     name: property.title,
-    description: property.description,
+    description: property.description || undefined,
     url: `${SITE_URL}/propiedades/${property.slug}`,
-    image: property.imageUrl || undefined,
+    image: fotoAbsoluta(property.imageUrl),
     datePosted: property.createdAt,
     offers: {
       '@type': 'Offer',
@@ -89,13 +93,13 @@ export default async function FichaPage({ params }: Params) {
 
   return (
     <div className="min-h-screen flex flex-col bg-niebla">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([jsonLd, migas]) }} />
+      <JsonLd datos={[jsonLd, migas]} />
       <FichaCliente property={property} />
 
       {otras.length > 0 && (
         <section className="max-w-7xl mx-auto w-full px-4 pb-10">
           <h2 className="text-lg font-bold text-noche mb-4">
-            Otras propiedades {otras[0].district === property.district ? `en ${property.district}` : 'en Ica'}
+            Otras propiedades en {otras.every((p) => p.district === property.district) ? property.district : 'Ica'}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {otras.map((p) => (
@@ -104,16 +108,13 @@ export default async function FichaPage({ params }: Params) {
                 href={`/propiedades/${p.slug}`}
                 className="bg-white rounded-xl overflow-hidden border border-gray-200 hover:shadow-md transition-shadow"
               >
-                <div className="aspect-[16/10] bg-gray-100">
-                  {p.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.imageUrl} alt={p.title} className="w-full h-full object-cover" loading="lazy" />
-                  )}
+                <div className="relative aspect-[16/10] bg-gray-100">
+                  {p.imageUrl && <Foto src={p.imageUrl} alt={p.title} sizes="(min-width: 768px) 33vw, 100vw" />}
                 </div>
                 <div className="p-3">
                   <p className="text-sm font-semibold text-gray-900 line-clamp-1">{p.title}</p>
                   <p className="text-xs text-gray-500">{p.district} · {formatArea(p.areaTotal)}</p>
-                  <p className="text-sm font-bold text-marca mt-1">{formatPrice(p.price)}</p>
+                  <p className="text-sm font-bold text-marca mt-1">{formatPrice(p.price)}{p.operationType === 'alquiler' ? ' al mes' : ''}</p>
                 </div>
               </Link>
             ))}

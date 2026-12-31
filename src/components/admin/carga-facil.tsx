@@ -3,18 +3,14 @@
 import { useState } from 'react'
 import { Loader2, MapPin, Check, ArrowLeft, ArrowRight } from 'lucide-react'
 import { PhotoUploader } from './photo-uploader'
-import { CENTRO_DISTRITO } from '@/lib/ica-geo'
-import { coordsDeTexto } from '@/lib/coords-mapa'
-import { MasDatos, EXTRA_VACIO, cuantosExtra, videoEmbed, type Extra } from './mas-datos'
+import { CENTRO_DISTRITO, DISTRITOS_ICA, provinciaDe } from '@/lib/ica-geo'
+import { leerLinkMaps } from '@/lib/leer-link-maps'
+import { videoEmbed } from '@/lib/video'
+import { MasDatos, EXTRA_VACIO, cuantosExtra, type Extra } from './mas-datos'
 
 // Carga fácil: 4 pasos cortos, pensados para el celular y para alguien sin conocimiento técnico.
 // «Más datos» (opcional) en el paso 3: servicios, características, medidas, papeles y video.
 
-const PROVINCIA: Record<string, string> = {
-  Paracas: 'Pisco', Pisco: 'Pisco', 'San Andrés': 'Pisco', 'Túpac Amaru Inca': 'Pisco',
-  'Chincha Alta': 'Chincha', Sunampe: 'Chincha', Nasca: 'Nasca', Palpa: 'Palpa',
-}
-const DISTRITOS = Object.keys(CENTRO_DISTRITO).sort((a, b) => a.localeCompare(b, 'es'))
 const TIPOS = [
   { v: 'terreno', t: 'Terreno', e: '🟫' },
   { v: 'casa', t: 'Casa', e: '🏠' },
@@ -44,6 +40,7 @@ interface Props {
 export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
   const [paso, setPaso] = useState(0)
   const [fotos, setFotos] = useState<string[]>([])
+  const [subiendo, setSubiendo] = useState(false)
   const [operacion, setOperacion] = useState<'venta' | 'alquiler'>('venta')
   const [tipo, setTipo] = useState('')
   const [distrito, setDistrito] = useState('')
@@ -59,7 +56,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
   const [banos, setBanos] = useState('')
   const [papeles, setPapeles] = useState('')
   const [extra, setExtra] = useState<Extra>(EXTRA_VACIO)
-  const [titulo, setTitulo] = useState('')
+  const [titulo, setTitulo] = useState<string | null>(null)
   const [descripcion, setDescripcion] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
@@ -99,14 +96,8 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
     if (!linkMapa.trim()) return
     setLeyendoLink(true)
     setErrorLink('')
-    const local = coordsDeTexto(linkMapa)
     try {
-      const c = local ?? await (async () => {
-        const res = await fetch('/api/admin/ubicacion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: linkMapa }) })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error || 'No se pudo leer el link')
-        return data as { lat: number; lng: number }
-      })()
+      const c = await leerLinkMaps(linkMapa)
       setGps([c.lng, c.lat])
     } catch (e) {
       setErrorLink(e instanceof Error ? e.message : 'No se pudo leer el link')
@@ -117,16 +108,15 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
   const publicar = async (activa: boolean) => {
     setGuardando(true)
     setError('')
-    const title = (titulo || tituloAuto).trim()
+    const title = titulo?.trim() || tituloAuto
     const ok = await onSubmit({
       title,
-      slug: `${title}-${Date.now().toString(36).slice(-4)}`
-        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
+      slug: `${title}-${Date.now().toString(36).slice(-4)}`,
       description: descripcion,
       operationType: operacion,
       propertyType: tipo,
       department: 'Ica',
-      province: PROVINCIA[distrito] ?? 'Ica',
+      province: provinciaDe(distrito),
       district: distrito,
       address: direccion || null,
       latitude: gps ? gps[1] : null,
@@ -181,7 +171,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
       {paso === 0 && (
         <div>
           <p className="text-base text-noche mb-4">Toma o elige las fotos. La primera será la portada; las puedes ordenar.</p>
-          <PhotoUploader fotos={fotos} onChange={setFotos} />
+          <PhotoUploader fotos={fotos} onChange={setFotos} onSubiendo={setSubiendo} />
         </div>
       )}
 
@@ -213,7 +203,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
             <span className={tit}>Distrito</span>
             <select value={distrito} onChange={(e) => setDistrito(e.target.value)} className={caja}>
               <option value="">Elige el distrito</option>
-              {DISTRITOS.map((d) => <option key={d} value={d}>{d}</option>)}
+              {DISTRITOS_ICA.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </label>
           <label className="block">
@@ -248,7 +238,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
                   {buscandoGps ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4 shrink-0" />}
                   Estoy en la propiedad: usar mi ubicación
                 </button>
-                <p className="text-xs text-gray-500">Si no pones ninguno, se ubica en el centro del distrito.</p>
+                <p className="text-xs text-gray-500">{distrito && !CENTRO_DISTRITO[distrito] ? `Sin este dato no saldrá en el mapa de Ica (todavía no tenemos el centro de ${distrito}).` : 'Si no pones ninguno, se ubica en el centro del distrito.'}</p>
               </div>
             )}
           </div>
@@ -301,7 +291,6 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
       {paso === 3 && (
         <div className="space-y-5">
           <div className="flex gap-3 items-center rounded-xl border-[1.5px] border-gray-200 p-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             {fotos[0] && <img src={fotos[0]} alt="" className="w-20 h-20 rounded-lg object-cover" />}
             <div className="text-sm">
               <b className="text-noche text-base">S/ {Number(precio).toLocaleString('es-PE')}{operacion === 'alquiler' ? ' al mes' : ''}</b>
@@ -311,7 +300,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
           </div>
           <label className="block">
             <span className={tit}>Título del anuncio</span>
-            <input value={titulo || tituloAuto} onChange={(e) => setTitulo(e.target.value)} className={caja} />
+            <input value={titulo ?? tituloAuto} onChange={(e) => setTitulo(e.target.value)} className={caja} />
           </label>
           <label className="block">
             <span className={tit}>Descripción <span className="font-normal text-gray-500">(opcional)</span></span>
@@ -323,7 +312,7 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
         </div>
       )}
 
-      {error && <p className="mt-5 text-sm font-semibold text-alerta">{error}</p>}
+      {error && <p className="mt-5 text-sm font-semibold text-alerta" role="alert">{error}</p>}
 
       <div className="mt-8 flex gap-3">
         {paso > 0 && (
@@ -332,8 +321,8 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
           </button>
         )}
         {paso < 3 ? (
-          <button type="button" onClick={siguiente} className="flex-1 h-12 rounded-xl bg-marca text-white font-bold flex items-center justify-center gap-1.5">
-            Siguiente <ArrowRight className="w-4 h-4" />
+          <button type="button" onClick={siguiente} disabled={subiendo} className="flex-1 h-12 rounded-xl bg-marca text-white font-bold flex items-center justify-center gap-1.5 disabled:opacity-60">
+            {subiendo ? 'Espera a que suban las fotos' : 'Siguiente'} <ArrowRight className="w-4 h-4" />
           </button>
         ) : (
           <div className="flex-1 flex flex-col gap-2">

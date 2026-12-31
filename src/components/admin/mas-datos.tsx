@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ChevronDown, Plus, X } from 'lucide-react'
+import { videoEmbed } from '@/lib/video'
 
 // «Más datos (opcional)» de la carga fácil: lo que no es obligatorio pero vende.
 // Todo se guarda en columnas que la ficha pública ya muestra.
@@ -58,14 +59,6 @@ const MATERIALES = [['concreto', 'Concreto'], ['ladrillo', 'Ladrillo'], ['adobe'
 const caja = 'w-full h-12 rounded-xl border-[1.5px] border-gray-200 px-3.5 text-base text-noche focus:border-marca outline-none bg-white'
 const tit = 'block text-sm font-bold text-noche mb-1.5'
 const sub = 'text-xs font-bold uppercase tracking-wide text-gray-500'
-
-// Link de YouTube (normal, corto o shorts) al formato que se puede mostrar en la ficha
-export function videoEmbed(link: string): string | null {
-  const t = link.trim()
-  if (!t) return null
-  const m = t.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/)
-  return m ? `https://www.youtube.com/embed/${m[1]}` : null
-}
 
 export function cuantosExtra(e: Extra) {
   return Object.entries(e).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : String(v).trim() !== '')).length

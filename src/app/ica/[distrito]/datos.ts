@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { listActiveProperties, SITE_URL } from '@/lib/properties-server'
-import { lugaresIca } from '@/lib/capas-osm'
+import { lugaresIcaPronto } from '@/lib/capas-osm'
 import { INDEXAR } from '@/lib/indexar'
 import { distritoDeSlug, esOperacion, resumenAlquiler, resumenM2, slugTipo, slugZona, type Operacion, type TipoZona } from '@/lib/zonas'
 import { cercaDe, preguntasZona } from '@/components/zona/pagina-zona'
@@ -12,7 +12,7 @@ export async function datosZona(slugDistrito: string, tipo: TipoZona | null, ope
   const distrito = distritoDeSlug(slugDistrito, todas)
   if (!distrito) return null
   const lista = todas.filter((p) => p.district === distrito && (!tipo || p.propertyType === tipo.v) && (!operacion || esOperacion(p, operacion)))
-  const osm = await lugaresIca().catch(() => null)
+  const osm = await lugaresIcaPronto()
   const cerca = cercaDe(distrito, osm)
   const preguntas = preguntasZona(distrito, tipo, operacion, lista, cerca, hoy())
   return { distrito, tipo, operacion, lista, todas, cerca, preguntas }
@@ -38,6 +38,6 @@ export function metaZona(d: NonNullable<Awaited<ReturnType<typeof datosZona>>>):
     alternates: { canonical: url },
     // Página sin publicaciones = página vacía para Google: no se indexa
     robots: { index: INDEXAR && n > 0, follow: true },
-    openGraph: { title, description, url, type: 'website', locale: 'es_PE', siteName: 'MiPropiedad.pe' },
+    openGraph: { title, description, url, type: 'website', locale: 'es_PE', siteName: 'MiPropiedad.pe', images: [`${SITE_URL}/og.jpg`] },
   }
 }

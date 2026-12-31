@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { listActiveProperties, SITE_URL } from '@/lib/properties-server'
 import { INDEXAR } from '@/lib/indexar'
 import { DISTRITOS_ICA, TIPOS_ZONA, esOperacion, resumenM2, slugTipo, slugZona } from '@/lib/zonas'
+import { JsonLd } from '@/components/site/json-ld'
 import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 
@@ -51,7 +52,7 @@ export default async function PrecioM2Page() {
   }
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      {total > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />}
+      {total > 0 && <JsonLd datos={jsonLd} />}
       <SiteHeader />
       <main className="flex-1 max-w-7xl w-full mx-auto px-5 md:px-8 py-10 md:py-14">
         <nav aria-label="Ruta" className="text-[13px] text-gray-500 flex gap-1.5">

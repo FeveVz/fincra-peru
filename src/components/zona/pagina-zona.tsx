@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { GraduationCap, ShoppingBag, MapPin } from 'lucide-react'
 import type { Property } from '@/stores/property-store'
+import { JsonLd } from '@/components/site/json-ld'
 import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FloatingContact } from '@/components/site/floating-contact'
@@ -10,7 +11,7 @@ import { Destacadas } from '@/components/home/destacadas'
 import { CENTRO_DISTRITO } from '@/lib/ica-geo'
 import { km, type Lugar } from '@/lib/capas-osm'
 import { SITE_URL } from '@/lib/properties-server'
-import { DISTRITOS_ICA, TIPOS_ZONA, esOperacion, resumenAlquiler, resumenM2, slugTipo, slugZona, type Operacion, type TipoZona } from '@/lib/zonas'
+import { DISTRITOS_ICA, TIPOS_ZONA, esOperacion, m2Principal, resumenAlquiler, resumenM2, slugTipo, slugZona, type Operacion, type TipoZona } from '@/lib/zonas'
 
 const RADIO_KM = 3
 const soles = (n: number) => `S/ ${n.toLocaleString('es-PE')}`
@@ -83,8 +84,9 @@ export function PaginaZona({
   const base = `/ica/${slugZona(distrito)}`
   // Precio por m² sin mezclar tipos: el tipo de la página o el más publicado en venta del distrito
   const enVenta = lista.filter((p) => esOperacion(p, 'venta'))
-  const tipoM2 = tipo ?? [...TIPOS_ZONA].sort((a, b) => enVenta.filter((p) => p.propertyType === b.v).length - enVenta.filter((p) => p.propertyType === a.v).length)[0]
-  const r = enVenta.length ? resumenM2(enVenta.filter((p) => p.propertyType === tipoM2.v)) : null
+  const principal = m2Principal(enVenta)
+  const tipoM2 = tipo ?? principal?.tipo ?? TIPOS_ZONA[0]
+  const r = principal?.r ?? null
   const ra = operacion === 'alquiler' ? resumenAlquiler(lista) : null
   const delDistrito = todas.filter((p) => p.district === distrito)
   const opTxt = operacion === 'alquiler' ? 'en alquiler' : 'en venta'
@@ -124,7 +126,7 @@ export function PaginaZona({
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd datos={jsonLd} />
       <SiteHeader />
       <main className="flex-1">
         {/* Cabecera */}

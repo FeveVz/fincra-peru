@@ -9,7 +9,6 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
       <div className="relative max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center shrink-0" aria-label={`${BRAND.name}, inicio`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/marca/mipropiedad-horizontal-color.svg" alt={BRAND.name} className="h-6 w-auto md:h-7" />
         </Link>
         <nav className="hidden md:flex items-center gap-6 text-sm font-bold text-noche">

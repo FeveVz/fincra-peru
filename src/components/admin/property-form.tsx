@@ -1,8 +1,11 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { LinkMaps } from './link-maps'
-import { Property } from '@/stores/property-store'
+import type { Property } from '@/stores/property-store'
+import { DISTRITOS_ICA, provinciaDe } from '@/lib/ica-geo'
+import { aSlug } from '@/lib/property-utils'
+import { videoEmbed } from '@/lib/video'
 import { PhotoUploader } from './photo-uploader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,6 +33,35 @@ interface PropertyFormProps {
   onCancel: () => void
 }
 
+// Servicios: las mismas respuestas de la carga fácil y otras más precisas. Vacío = sin dato (no se muestra en la web)
+const SERVICIOS = [
+  { k: 'agua', t: 'Agua', op: ['Conexión existente', 'Factible', 'SEDAPISCO', 'SEDACHIN', 'EMAPICA', 'Canal de riego', 'Factible (pozo propio)', 'No disponible'] },
+  { k: 'luz', t: 'Luz', op: ['Conexión existente', 'Factible', 'Transformador cercano', 'Poste cercano (150m)', 'No disponible'] },
+  { k: 'desague', t: 'Desagüe', op: ['Conexión existente', 'Factible', 'Tanque séptico', 'No disponible'] },
+  { k: 'internet', t: 'Internet', op: ['Disponible', 'Fibra óptica', '4G', 'No disponible'] },
+]
+const MATERIALES = ['concreto', 'ladrillo', 'adobe', 'mixto']
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+function leerJson<T>(texto: string | null, vacio: T): T {
+  try { return texto ? (JSON.parse(texto) as T) : vacio } catch { return vacio }
+}
+
+// Lista desplegable con «sin dato». Si lo guardado no está en la lista, igual aparece: guardar no lo borra
+function Lista({ id, valor, opciones, vacio = 'Sin dato', onChange }: {
+  id: string; valor: string; opciones: readonly string[]; vacio?: string; onChange: (v: string) => void
+}) {
+  const todas = valor && !opciones.includes(valor) ? [valor, ...opciones] : opciones
+  return (
+    <select id={id} value={valor} onChange={(e) => onChange(e.target.value)}
+      className="mt-1 h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base md:text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <option value="">{vacio}</option>
+      {todas.map((o) => <option key={o} value={o}>{mayuscula(o)}</option>)}
+    </select>
+  )
+}
+
 const emptyForm: Record<string, string> = {
   title: '',
   slug: '',
@@ -55,18 +87,16 @@ const emptyForm: Record<string, string> = {
   impuestoPredial: '',
   certificadoBusqueda: '',
   comparisonMarket: '',
-  urbanServicesAgua: 'No disponible',
-  urbanServicesLuz: 'No disponible',
-  urbanServicesDesague: 'No disponible',
-  urbanServicesInternet: 'No disponible',
+  agua: '',
+  luz: '',
+  desague: '',
+  internet: '',
   dormitorios: '',
   banos: '',
   estacionamiento: '',
   pisos: '',
   anoConstruccion: '',
   materialConstruccion: '',
-  imageUrl: '',
-  imageGallery: '',
   kuulaUrl: '',
   droneVideoUrl: '',
   features: '',
@@ -74,14 +104,10 @@ const emptyForm: Record<string, string> = {
   estado: 'disponible',
 }
 
-function parsePropertyToForm(property: Property | null): Record<string, string> {
+function parsePropertyToForm(property?: Property | null): Record<string, string> {
   if (!property) return emptyForm
-  let urbanServices: Record<string, string> = {}
-  try { urbanServices = JSON.parse(property.urbanServices || '{}') } catch { /* empty */ }
-  let featuresArr: string[] = []
-  try { featuresArr = JSON.parse(property.features || '[]') } catch { /* empty */ }
-  let galleryArr: string[] = []
-  try { galleryArr = JSON.parse(property.imageGallery || '[]') } catch { /* empty */ }
+  const servicios = leerJson<Record<string, string>>(property.urbanServices, {})
+  const caracteristicas = leerJson<string[]>(property.features, [])
 
   return {
     title: property.title || '',
@@ -108,84 +134,54 @@ function parsePropertyToForm(property: Property | null): Record<string, string> 
     impuestoPredial: property.impuestoPredial?.toString() || '',
     certificadoBusqueda: property.certificadoBusqueda || '',
     comparisonMarket: property.comparisonMarket?.toString() || '',
-    urbanServicesAgua: urbanServices.agua || 'No disponible',
-    urbanServicesLuz: urbanServices.luz || 'No disponible',
-    urbanServicesDesague: urbanServices.desague || 'No disponible',
-    urbanServicesInternet: urbanServices.internet || 'No disponible',
+    agua: servicios.agua || '',
+    luz: servicios.luz || '',
+    desague: servicios.desague || '',
+    internet: servicios.internet || '',
     dormitorios: property.dormitorios?.toString() || '',
     banos: property.banos?.toString() || '',
     estacionamiento: property.estacionamiento?.toString() || '',
     pisos: property.pisos?.toString() || '',
     anoConstruccion: property.anoConstruccion?.toString() || '',
     materialConstruccion: property.materialConstruccion || '',
-    imageUrl: property.imageUrl || '',
-    imageGallery: galleryArr.join(', '),
     kuulaUrl: property.kuulaUrl || '',
     droneVideoUrl: property.droneVideoUrl || '',
-    features: featuresArr.join(', '),
+    features: caracteristicas.join(', '),
     featured: property.featured ? 'true' : 'false',
     estado: property.estado || 'disponible',
   }
 }
 
 export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps) {
-  const initialForm = useMemo(() => parsePropertyToForm(property), [property])
-  const [form, setForm] = useState(initialForm)
+  const [form, setForm] = useState(() => parsePropertyToForm(property))
+  // La primera foto es la portada
+  const [fotos, setFotos] = useState<string[]>(() =>
+    property ? [...new Set([property.imageUrl ?? '', ...leerJson<string[]>(property.imageGallery, [])].filter(Boolean))] : []
+  )
+  const [subiendo, setSubiendo] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const isEditing = !!property
 
-  const updateField = (key: string, value: string) => {
-    setForm((prev) => ({ ...prev, [key]: value }))
-    // Auto-generate slug from title
-    if (key === 'title' && !property) {
-      setForm((prev) => ({
-        ...prev,
-        slug: value
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, ''),
-      }))
-    }
-    // Auto-calc precioM2
-    if (key === 'price' || key === 'areaTotal') {
-      const p = parseFloat(key === 'price' ? value : form.price) || 0
-      const a = parseFloat(key === 'areaTotal' ? value : form.areaTotal) || 0
-      // precioM2 is calculated server-side, no need here
-    }
-  }
-
-  // Fotos: la primera es la portada; la galería guarda todas en orden
-  const fotos = Array.from(
-    new Set(
-      [form.imageUrl, ...form.imageGallery.split(',')].map((f) => f.trim()).filter(Boolean)
-    )
-  )
-  const cambiarFotos = (nuevas: string[]) =>
-    setForm((prev) => ({ ...prev, imageUrl: nuevas[0] || '', imageGallery: nuevas.join(', ') }))
+  const updateField = (key: string, value: string) =>
+    setForm((prev) => ({
+      ...prev,
+      [key]: value,
+      // La dirección web sale del título solo al crear: cambiarla después rompe los links compartidos
+      ...(key === 'title' && !property ? { slug: aSlug(value) } : {}),
+      ...(key === 'district' ? { province: provinciaDe(value) } : {}),
+    }))
+  const videoMal = form.droneVideoUrl.trim() !== '' && !videoEmbed(form.droneVideoUrl)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (videoMal) return setError('El link del video no es de YouTube. Corrígelo o bórralo (pestaña Fotos).')
     setLoading(true)
     setError('')
 
-    const urbanServices = JSON.stringify({
-      agua: form.urbanServicesAgua,
-      luz: form.urbanServicesLuz,
-      desague: form.urbanServicesDesague,
-      internet: form.urbanServicesInternet,
-    })
-
-    const featuresArr = form.features
-      .split(',')
-      .map((f) => f.trim())
-      .filter(Boolean)
-    const galleryArr = form.imageGallery
-      .split(',')
-      .map((f) => f.trim())
-      .filter(Boolean)
+    // Solo se guardan los servicios con dato
+    const urbanServices = JSON.stringify(Object.fromEntries(SERVICIOS.map(({ k }) => [k, form[k]]).filter(([, v]) => v)))
+    const features = JSON.stringify(form.features.split(',').map((f) => f.trim()).filter(Boolean))
 
     const payload: Record<string, unknown> = {
       title: form.title,
@@ -219,11 +215,11 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
       pisos: form.pisos || null,
       anoConstruccion: form.anoConstruccion || null,
       materialConstruccion: form.materialConstruccion || null,
-      imageUrl: form.imageUrl || null,
-      imageGallery: JSON.stringify(galleryArr),
+      imageUrl: fotos[0] ?? null,
+      imageGallery: JSON.stringify(fotos),
       kuulaUrl: form.kuulaUrl || null,
-      droneVideoUrl: form.droneVideoUrl || null,
-      features: JSON.stringify(featuresArr),
+      droneVideoUrl: videoEmbed(form.droneVideoUrl),
+      features,
       featured: form.featured === 'true',
       estado: form.estado,
     }
@@ -236,7 +232,7 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-gray-900">
             {isEditing ? 'Editar Propiedad' : 'Nueva Propiedad'}
@@ -249,15 +245,15 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
           <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
             <X className="w-4 h-4 mr-1" /> Cancelar
           </Button>
-          <Button type="submit" disabled={loading || !form.title || !form.areaTotal || !form.price || !form.district || !form.province}>
+          <Button type="submit" disabled={loading || subiendo || !form.title || !form.areaTotal || !form.price || !form.district}>
             {loading ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Save className="w-4 h-4 mr-1" />}
-            {isEditing ? 'Guardar Cambios' : 'Crear Propiedad'}
+            {subiendo ? 'Subiendo fotos…' : isEditing ? 'Guardar cambios' : 'Crear propiedad'}
           </Button>
         </div>
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">{error}</div>
+        <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700" role="alert">{error}</div>
       )}
 
       <Tabs defaultValue="basic" className="w-full">
@@ -277,8 +273,9 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
               <Input id="title" value={form.title} onChange={(e) => updateField('title', e.target.value)} placeholder="Ej: Terreno Comercial Saneado - Ica Centro" className="mt-1" />
             </div>
             <div>
-              <Label htmlFor="slug">Slug</Label>
-              <Input id="slug" value={form.slug} onChange={(e) => updateField('slug', e.target.value)} placeholder="url-amigable-auto-generada" className="mt-1" />
+              <Label htmlFor="slug">Dirección web</Label>
+              <Input id="slug" value={form.slug} onChange={(e) => updateField('slug', e.target.value)} placeholder="se arma sola con el título" className="mt-1" />
+              <p className="text-xs text-gray-500 mt-1">{isEditing ? 'Si la cambias, los links que ya compartiste dejan de abrir.' : `mipropiedad.pe/propiedades/${form.slug || '…'}`}</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -321,31 +318,10 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
 
           <Separator />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Label>Departamento *</Label>
-              <Select value={form.department} onValueChange={(v) => updateField('department', v)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Ica">Ica</SelectItem>
-                  <SelectItem value="Lima">Lima</SelectItem>
-                  <SelectItem value="Arequipa">Arequipa</SelectItem>
-                  <SelectItem value="Cusco">Cusco</SelectItem>
-                  <SelectItem value="La Libertad">La Libertad</SelectItem>
-                  <SelectItem value="Piura">Piura</SelectItem>
-                  <SelectItem value="Ancash">Ancash</SelectItem>
-                  <SelectItem value="Junín">Junín</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Provincia *</Label>
-              <Input value={form.province} onChange={(e) => updateField('province', e.target.value)} placeholder="Ej: Ica" className="mt-1" />
-            </div>
-            <div>
-              <Label>Distrito *</Label>
-              <Input value={form.district} onChange={(e) => updateField('district', e.target.value)} placeholder="Ej: Ica" className="mt-1" />
-            </div>
+          <div className="max-w-md">
+            <Label htmlFor="distrito">Distrito *</Label>
+            <Lista id="distrito" valor={form.district} opciones={DISTRITOS_ICA} vacio="Elige el distrito" onChange={(v) => updateField('district', v)} />
+            {form.district && <p className="text-xs text-gray-500 mt-1">Provincia de {form.province}, {form.department}</p>}
           </div>
 
           <div>
@@ -356,19 +332,19 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <Label>Área Total (m²) *</Label>
-              <Input type="number" value={form.areaTotal} onChange={(e) => updateField('areaTotal', e.target.value)} placeholder="480" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.areaTotal} onChange={(e) => updateField('areaTotal', e.target.value)} placeholder="480" className="mt-1" />
             </div>
             <div>
               <Label>Área Construida (m²)</Label>
-              <Input type="number" value={form.areaBuilt} onChange={(e) => updateField('areaBuilt', e.target.value)} placeholder="180" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.areaBuilt} onChange={(e) => updateField('areaBuilt', e.target.value)} placeholder="180" className="mt-1" />
             </div>
             <div>
               <Label>Frente (m)</Label>
-              <Input type="number" value={form.areaFront} onChange={(e) => updateField('areaFront', e.target.value)} placeholder="20" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.areaFront} onChange={(e) => updateField('areaFront', e.target.value)} placeholder="20" className="mt-1" />
             </div>
             <div>
               <Label>Fondo (m)</Label>
-              <Input type="number" value={form.fondo} onChange={(e) => updateField('fondo', e.target.value)} placeholder="25" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.fondo} onChange={(e) => updateField('fondo', e.target.value)} placeholder="25" className="mt-1" />
             </div>
             <div>
               <Label>Zonificación</Label>
@@ -376,12 +352,12 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
             </div>
             <div>
               <Label>Precio (S/) *</Label>
-              <Input type="number" value={form.price} onChange={(e) => updateField('price', e.target.value)} placeholder="285000" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.price} onChange={(e) => updateField('price', e.target.value)} placeholder="285000" className="mt-1" />
             </div>
           </div>
 
           <div>
-            <Label>Descripción Técnica</Label>
+            <Label>Descripción</Label>
             <Textarea value={form.description} onChange={(e) => updateField('description', e.target.value)} placeholder="Descripción honesta y técnica de la propiedad..." rows={4} className="mt-1" />
           </div>
         </TabsContent>
@@ -392,7 +368,7 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
             <div>
               <Label>Trust Score (1-100)</Label>
               <Input type="number" min="1" max="100" value={form.trustScore} onChange={(e) => updateField('trustScore', e.target.value)} className="mt-1" />
-              <p className="text-[10px] text-gray-400 mt-1">Basado en verificación legal documentada</p>
+              <p className="text-xs text-gray-500 mt-1">Súbelo solo si revisaste los papeles</p>
             </div>
             <div>
               <Label>Estado Legal</Label>
@@ -415,7 +391,7 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label>Impuesto Predial (S/ año)</Label>
-              <Input type="number" value={form.impuestoPredial} onChange={(e) => updateField('impuestoPredial', e.target.value)} placeholder="1200" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.impuestoPredial} onChange={(e) => updateField('impuestoPredial', e.target.value)} placeholder="1200" className="mt-1" />
             </div>
             <div>
               <Label>Certificado de Búsqueda</Label>
@@ -427,7 +403,7 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
             <div>
               <Label>Diferencia vs Promedio Zona (%)</Label>
               <Input type="number" step="0.1" value={form.comparisonMarket} onChange={(e) => updateField('comparisonMarket', e.target.value)} placeholder="-8.5" className="mt-1" />
-              <p className="text-[10px] text-gray-400 mt-1">Negativo = más barato que el promedio</p>
+              <p className="text-xs text-gray-500 mt-1">Negativo = más barato que el promedio</p>
             </div>
             <div>
               <Label>Zona / Barrio</Label>
@@ -438,93 +414,35 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
 
         {/* SERVICES / MEDIA TAB */}
         <TabsContent value="services" className="space-y-4 mt-4">
-          <h3 className="text-sm font-semibold text-gray-700">Servicios Urbanos</h3>
+          <h3 className="text-sm font-semibold text-gray-700">Servicios</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div>
-              <Label>Agua</Label>
-              <Select value={form.urbanServicesAgua} onValueChange={(v) => updateField('urbanServicesAgua', v)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="SEDAPAL">SEDAPAL</SelectItem>
-                  <SelectItem value="SEDAPISCO">SEDAPISCO</SelectItem>
-                  <SelectItem value="SEDACHIN">SEDACHIN</SelectItem>
-                  <SelectItem value="Factible">Factible</SelectItem>
-                  <SelectItem value="Conexión existente">Conexión existente</SelectItem>
-                  <SelectItem value="Canal de riego">Canal de riego</SelectItem>
-                  <SelectItem value="Factible (pozo propio)">Factible (pozo propio)</SelectItem>
-                  <SelectItem value="No disponible">No disponible</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Luz</Label>
-              <Select value={form.urbanServicesLuz} onValueChange={(v) => updateField('urbanServicesLuz', v)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Luz del Sur">Luz del Sur</SelectItem>
-                  <SelectItem value="Luz Sur">Luz Sur</SelectItem>
-                  <SelectItem value="Conexión existente">Conexión existente</SelectItem>
-                  <SelectItem value="Transformador cercano">Transformador cercano</SelectItem>
-                  <SelectItem value="Poste cercano (150m)">Poste cercano</SelectItem>
-                  <SelectItem value="No disponible">No disponible</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Desagüe</Label>
-              <Select value={form.urbanServicesDesague} onValueChange={(v) => updateField('urbanServicesDesague', v)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="SEDAPAL">SEDAPAL</SelectItem>
-                  <SelectItem value="SEDAPISCO">SEDAPISCO</SelectItem>
-                  <SelectItem value="Factible">Factible</SelectItem>
-                  <SelectItem value="Tanque séptico">Tanque séptico</SelectItem>
-                  <SelectItem value="No disponible">No disponible</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Internet</Label>
-              <Select value={form.urbanServicesInternet} onValueChange={(v) => updateField('urbanServicesInternet', v)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Fibra óptica">Fibra óptica</SelectItem>
-                  <SelectItem value="Fibra óptica dedicada">Fibra óptica dedicada</SelectItem>
-                  <SelectItem value="Claro/Telmex fibra">Claro/Telmex fibra</SelectItem>
-                  <SelectItem value="Claro 4G">Claro 4G</SelectItem>
-                  <SelectItem value="4G/HFC">4G/HFC</SelectItem>
-                  <SelectItem value="Sin cobertura">Sin cobertura</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {SERVICIOS.map(({ k, t, op }) => (
+              <div key={k}>
+                <Label htmlFor={`servicio-${k}`}>{t}</Label>
+                <Lista id={`servicio-${k}`} valor={form[k]} opciones={op} onChange={(v) => updateField(k, v)} />
+              </div>
+            ))}
           </div>
-
+          <p className="text-xs text-gray-500">Lo que quede en «Sin dato» no se muestra en la web.</p>
         </TabsContent>
 
         {/* FOTOS TAB */}
         <TabsContent value="fotos" className="space-y-4 mt-4">
           <h3 className="text-sm font-semibold text-gray-700">Fotos de la propiedad</h3>
-          <PhotoUploader fotos={fotos} onChange={cambiarFotos} />
+          <PhotoUploader fotos={fotos} onChange={setFotos} onSubiendo={setSubiendo} />
 
           <Separator />
 
           <h3 className="text-sm font-semibold text-gray-700">Enlaces (opcional)</h3>
-          <div>
-            <Label>URL Imagen Principal</Label>
-            <Input value={form.imageUrl} onChange={(e) => updateField('imageUrl', e.target.value)} placeholder="https://images.unsplash.com/photo-..." className="mt-1" />
-          </div>
-          <div>
-            <Label>Galería de Imágenes (URLs separadas por coma)</Label>
-            <Input value={form.imageGallery} onChange={(e) => updateField('imageGallery', e.target.value)} placeholder="https://img1.jpg, https://img2.jpg, https://img3.jpg" className="mt-1" />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label>Tour 360° (Kuula ID)</Label>
               <Input value={form.kuulaUrl} onChange={(e) => updateField('kuulaUrl', e.target.value)} placeholder="collection-id" className="mt-1" />
             </div>
             <div>
-              <Label>Video Drone URL</Label>
-              <Input value={form.droneVideoUrl} onChange={(e) => updateField('droneVideoUrl', e.target.value)} placeholder="https://youtube.com/embed/..." className="mt-1" />
+              <Label>Video de YouTube</Label>
+              <Input value={form.droneVideoUrl} onChange={(e) => updateField('droneVideoUrl', e.target.value)} placeholder="Pega aquí el link del video" className="mt-1" />
+              {videoMal && <p className="text-xs text-alerta mt-1">Ese link no es de YouTube.</p>}
             </div>
           </div>
 
@@ -536,38 +454,30 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <Label>Dormitorios</Label>
-              <Input type="number" value={form.dormitorios} onChange={(e) => updateField('dormitorios', e.target.value)} placeholder="3" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.dormitorios} onChange={(e) => updateField('dormitorios', e.target.value)} placeholder="3" className="mt-1" />
             </div>
             <div>
               <Label>Baños</Label>
-              <Input type="number" value={form.banos} onChange={(e) => updateField('banos', e.target.value)} placeholder="2" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.banos} onChange={(e) => updateField('banos', e.target.value)} placeholder="2" className="mt-1" />
             </div>
             <div>
               <Label>Estacionamiento</Label>
-              <Input type="number" value={form.estacionamiento} onChange={(e) => updateField('estacionamiento', e.target.value)} placeholder="2" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.estacionamiento} onChange={(e) => updateField('estacionamiento', e.target.value)} placeholder="2" className="mt-1" />
             </div>
             <div>
               <Label>Pisos</Label>
-              <Input type="number" value={form.pisos} onChange={(e) => updateField('pisos', e.target.value)} placeholder="2" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.pisos} onChange={(e) => updateField('pisos', e.target.value)} placeholder="2" className="mt-1" />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Año de Construcción</Label>
-              <Input type="number" value={form.anoConstruccion} onChange={(e) => updateField('anoConstruccion', e.target.value)} placeholder="2019" className="mt-1" />
+              <Input type="number" min="0" step="any" value={form.anoConstruccion} onChange={(e) => updateField('anoConstruccion', e.target.value)} placeholder="2019" className="mt-1" />
             </div>
             <div>
-              <Label>Material de Construcción</Label>
-              <Select value={form.materialConstruccion} onValueChange={(v) => updateField('materialConstruccion', v)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="concreto">Concreto</SelectItem>
-                  <SelectItem value="ladrillo">Ladrillo</SelectItem>
-                  <SelectItem value="adobe">Adobe</SelectItem>
-                  <SelectItem value="mixto">Mixto</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label htmlFor="material">Material de Construcción</Label>
+              <Lista id="material" valor={form.materialConstruccion} opciones={MATERIALES} onChange={(v) => updateField('materialConstruccion', v)} />
             </div>
           </div>
 

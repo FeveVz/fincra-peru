@@ -18,6 +18,8 @@ create table if not exists public.properties (
   area_total double precision not null,
   area_built double precision,
   area_front double precision,
+  fondo double precision,
+  zonificacion text,
   price double precision not null,
   precio_m2 double precision not null,
   trust_score integer not null default 50,

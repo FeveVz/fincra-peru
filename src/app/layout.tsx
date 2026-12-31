@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { Toaster } from "@/components/ui/toaster";
+import { Visita } from "@/components/site/visita";
 import { INDEXAR } from "@/lib/indexar";
 
 // Tipografía de marca: Figtree (OFL), variable 300–900
@@ -25,6 +25,7 @@ export const metadata: Metadata = {
   authors: [{ name: "MiPropiedad.pe" }],
   icons: {
     icon: "/icon.svg",
+    apple: "/apple-icon.png",
   },
   openGraph: {
     title: TITULO,
@@ -32,6 +33,7 @@ export const metadata: Metadata = {
     siteName: "MiPropiedad.pe",
     type: "website",
     locale: "es_PE",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "MiPropiedad.pe" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -51,12 +53,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" suppressHydrationWarning>
-      <body
-        className={`${figtree.variable} antialiased bg-background text-foreground`}
-      >
+    <html lang="es-PE" className={figtree.variable}>
+      <body className="font-sans antialiased bg-background text-foreground">
         {children}
-        <Toaster />
+        <Visita />
       </body>
     </html>
   );

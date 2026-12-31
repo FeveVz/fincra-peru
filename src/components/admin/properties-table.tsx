@@ -41,32 +41,14 @@ import {
   Search,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-
-interface Property {
-  id: string
-  title: string
-  propertyType: string
-  department: string
-  province: string
-  district: string
-  price: number
-  areaTotal: number
-  precioM2: number
-  trustScore: number
-  statusLegal: string
-  active: boolean
-  featured: boolean
-  estado?: string
-  imageUrl: string | null
-  views: number
-  createdAt: string
-  [key: string]: unknown
-}
+import type { Property } from '@/stores/property-store'
+import { Foto } from '@/components/site/foto'
 
 interface PropertiesTableProps {
   properties: Property[]
+  cargando: boolean
   onEdit: (property: Property) => void
-  onDelete: (property: Property) => Promise<boolean>
+  onDelete: (property: Property) => Promise<void>
   onToggleActive: (property: Property) => void
   onToggleFeatured: (property: Property) => void
   onViewPublic: (property: Property) => void
@@ -74,6 +56,7 @@ interface PropertiesTableProps {
 
 export function PropertiesTable({
   properties,
+  cargando,
   onEdit,
   onDelete,
   onToggleActive,
@@ -85,17 +68,15 @@ export function PropertiesTable({
 
   const filtered = properties.filter(
     (p) =>
-      p.title.toLowerCase().includes(search.toLowerCase()) ||
-      p.district.toLowerCase().includes(search.toLowerCase()) ||
-      p.department.toLowerCase().includes(search.toLowerCase())
+      `${p.title} ${p.district}`.toLowerCase().includes(search.trim().toLowerCase())
   )
 
   return (
     <>
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-gray-500">{filtered.length} propiedades</p>
-          <div className="relative w-64">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-gray-500">{filtered.length} {filtered.length === 1 ? 'propiedad' : 'propiedades'}</p>
+          <div className="relative w-64 max-w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
               placeholder="Buscar..."
@@ -113,21 +94,20 @@ export function PropertiesTable({
                 <TableRow className="bg-niebla">
                   <TableHead className="text-xs font-semibold w-16">Img</TableHead>
                   <TableHead className="text-xs font-semibold">Propiedad</TableHead>
-                  <TableHead className="text-xs font-semibold">Ubicación</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Precio</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">m²</TableHead>
-                  <TableHead className="text-xs font-semibold text-center">Trust</TableHead>
-                  <TableHead className="text-xs font-semibold text-center">Legal</TableHead>
+                  <TableHead className="hidden md:table-cell text-xs font-semibold">Ubicación</TableHead>
+                  <TableHead className="hidden md:table-cell text-xs font-semibold text-right">Precio</TableHead>
+                  <TableHead className="hidden md:table-cell text-xs font-semibold text-right">m²</TableHead>
+                  <TableHead className="hidden md:table-cell text-xs font-semibold text-center">Trust</TableHead>
+                  <TableHead className="hidden md:table-cell text-xs font-semibold text-center">Legal</TableHead>
                   <TableHead className="text-xs font-semibold text-center">Estado</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Visitas</TableHead>
                   <TableHead className="text-xs font-semibold text-center w-12">Acción</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-center py-8 text-sm text-gray-400">
-                      No se encontraron propiedades
+                    <TableCell colSpan={9} className="text-center py-8 text-sm text-gray-400">
+                      {cargando ? 'Cargando…' : properties.length ? 'Ninguna coincide con la búsqueda' : 'Todavía no hay propiedades. Toca «Nueva Propiedad» para cargar la primera.'}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -136,9 +116,9 @@ export function PropertiesTable({
                     return (
                       <TableRow key={property.id} className="group hover:bg-gray-50/50">
                         <TableCell>
-                          <div className="w-12 h-9 rounded-md overflow-hidden bg-gray-100">
+                          <div className="relative w-12 h-9 rounded-md overflow-hidden bg-gray-100">
                             {property.imageUrl ? (
-                              <img src={property.imageUrl} alt="" className="w-full h-full object-cover" />
+                              <Foto src={property.imageUrl} alt="" sizes="48px" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
                                 <Building2 className="w-4 h-4 text-gray-300" />
@@ -148,7 +128,7 @@ export function PropertiesTable({
                         </TableCell>
                         <TableCell>
                           <div>
-                            <p className="text-xs font-semibold text-gray-900 line-clamp-1 max-w-[200px]">
+                            <p className="text-xs font-semibold text-gray-900 whitespace-normal line-clamp-2 md:line-clamp-1 md:max-w-[200px]">
                               {property.title}
                             </p>
                             <p className="text-[10px] text-gray-400">
@@ -163,25 +143,28 @@ export function PropertiesTable({
                                 <span className="ml-1.5 font-semibold text-amber-600">· Separada</span>
                               )}
                             </p>
+                            <p className="md:hidden text-[11px] text-gray-600">
+                              {property.district} · {formatPrice(property.price)}{property.operationType === 'alquiler' ? ' al mes' : ''}
+                            </p>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="hidden md:table-cell">
                           <p className="text-xs text-gray-600">
                             {property.district}, {property.department}
                           </p>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="hidden md:table-cell text-right">
                           <p className="text-xs font-semibold text-gray-900">
                             {formatPrice(property.price)}
                           </p>
                           <p className="text-[10px] text-gray-400">
-                            {formatPricePerM2(property.precioM2)}
+                            {property.operationType === 'alquiler' ? 'al mes' : formatPricePerM2(property.precioM2)}
                           </p>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="hidden md:table-cell text-right">
                           <p className="text-xs text-gray-600">{formatArea(property.areaTotal)}</p>
                         </TableCell>
-                        <TableCell className="text-center">
+                        <TableCell className="hidden md:table-cell text-center">
                           <span
                             className={`text-xs font-bold ${
                               property.trustScore >= 85
@@ -196,7 +179,7 @@ export function PropertiesTable({
                             {property.trustScore}
                           </span>
                         </TableCell>
-                        <TableCell className="text-center">
+                        <TableCell className="hidden md:table-cell text-center">
                           <Badge
                             variant="secondary"
                             className={`text-[10px] ${statusColor.bgColor} ${statusColor.color}`}
@@ -209,23 +192,22 @@ export function PropertiesTable({
                             variant={property.active ? 'default' : 'outline'}
                             className={`text-[10px] ${property.active ? 'bg-verificado/10 text-verificado hover:bg-verificado/10' : 'text-gray-400'}`}
                           >
-                            {property.active ? 'Activa' : 'Inactiva'}
+                            {property.active ? 'En la web' : 'Oculta'}
                           </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <span className="text-xs text-gray-500">{property.views}</span>
                         </TableCell>
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <Button variant="ghost" size="sm" className="h-9 w-9 p-0" aria-label={`Acciones de ${property.title}`}>
                                 <MoreHorizontal className="w-4 h-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48">
-                              <DropdownMenuItem onClick={() => onViewPublic(property)}>
-                                <Eye className="w-4 h-4 mr-2" /> Ver pública
-                              </DropdownMenuItem>
+                              {property.active && (
+                                <DropdownMenuItem onClick={() => onViewPublic(property)}>
+                                  <Eye className="w-4 h-4 mr-2" /> Ver en la web
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuItem onClick={() => onEdit(property)}>
                                 <Pencil className="w-4 h-4 mr-2" /> Editar
                               </DropdownMenuItem>
@@ -236,11 +218,11 @@ export function PropertiesTable({
                               <DropdownMenuItem onClick={() => onToggleActive(property)}>
                                 {property.active ? (
                                   <>
-                                    <ToggleRight className="w-4 h-4 mr-2" /> Desactivar
+                                    <ToggleRight className="w-4 h-4 mr-2" /> Ocultar de la web
                                   </>
                                 ) : (
                                   <>
-                                    <ToggleLeft className="w-4 h-4 mr-2" /> Activar
+                                    <ToggleLeft className="w-4 h-4 mr-2" /> Mostrar en la web
                                   </>
                                 )}
                               </DropdownMenuItem>

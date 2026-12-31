@@ -1,291 +1,149 @@
 'use client'
 
-import { Property } from '@/stores/property-store'
-import {
-  formatPrice,
-  formatArea,
-  formatPricePerM2,
-  getPropertyTypeLabel,
-  getStatusLegalColor,
-  parseJSON,
-  getTrustLevel,
-} from '@/lib/property-utils'
-import {
-  Maximize,
-  MapPin,
-  TrendingDown,
-  TrendingUp,
-  Minus,
-  Shield,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-} from 'lucide-react'
+import Link from 'next/link'
+import { AlertTriangle, CheckCircle2, MapPin, Shield, Star, XCircle } from 'lucide-react'
+import { MAX_COMPARAR, type Property } from '@/stores/property-store'
+import { formatArea, formatPrice, formatPricePerM2, getEstadoComercial, getPropertyTypeLabel, getTrustLevel, parseJSON, servicioDisponible } from '@/lib/property-utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Foto } from '@/components/site/foto'
 
-interface PropertyComparatorProps {
+interface Props {
   properties: Property[]
   onRemove: (id: string) => void
   onClear: () => void
 }
 
-interface MetricRow {
-  label: string
-  key: string
-  getValue: (p: Property) => string | number
-  best: 'lowest' | 'highest' | 'match'
+const esAlquiler = (p: Property) => p.operationType === 'alquiler'
+
+// «numero» define cuál lleva la estrella: se marca solo si hay con qué comparar
+interface Fila {
+  t: string
+  numero?: (p: Property) => number | null
+  mejor?: 'menor' | 'mayor'
+  valor: (p: Property) => React.ReactNode
 }
 
-const metrics: MetricRow[] = [
-  {
-    label: 'Precio Total',
-    key: 'price',
-    getValue: (p) => p.price,
-    best: 'lowest',
-  },
-  {
-    label: 'Precio/m²',
-    key: 'precioM2',
-    getValue: (p) => p.precioM2,
-    best: 'lowest',
-  },
-  {
-    label: 'Área Total',
-    key: 'areaTotal',
-    getValue: (p) => p.areaTotal,
-    best: 'highest',
-  },
-  {
-    label: 'Trust Score',
-    key: 'trustScore',
-    getValue: (p) => p.trustScore,
-    best: 'highest',
-  },
-  {
-    label: 'Estado Legal',
-    key: 'statusLegal',
-    getValue: (p) => p.statusLegal,
-    best: 'match',
-  },
-  {
-    label: 'vs. Zona',
-    key: 'comparisonMarket',
-    getValue: (p) => `${p.comparisonMarket !== null ? (p.comparisonMarket > 0 ? '+' : '') + p.comparisonMarket.toFixed(1) + '%' : 'N/A'}`,
-    best: 'lowest',
-  },
-]
+const SinDato = () => <span className="text-gray-400">Sin dato</span>
 
-export function PropertyComparator({ properties, onRemove, onClear }: PropertyComparatorProps) {
-  if (properties.length === 0) return null
+function filas(lista: Property[]): Fila[] {
+  // Un alquiler mensual y un precio de venta no se comparan entre sí
+  const mismaOperacion = lista.every((p) => esAlquiler(p) === esAlquiler(lista[0]))
+  return [
+    { t: 'Operación', valor: (p) => (esAlquiler(p) ? 'En alquiler' : 'En venta') },
+    { t: 'Tipo', valor: (p) => getPropertyTypeLabel(p.propertyType) },
+    { t: 'Precio', numero: mismaOperacion ? (p) => p.price : undefined, mejor: 'menor', valor: (p) => `${formatPrice(p.price)}${esAlquiler(p) ? ' al mes' : ''}` },
+    { t: 'Precio por m²', numero: (p) => (esAlquiler(p) ? null : p.precioM2), mejor: 'menor', valor: (p) => (esAlquiler(p) ? <span className="text-gray-400">No aplica</span> : formatPricePerM2(p.precioM2)) },
+    { t: 'Área total', numero: (p) => p.areaTotal, mejor: 'mayor', valor: (p) => formatArea(p.areaTotal) },
+    {
+      t: 'Frente a su zona', numero: (p) => p.comparisonMarket ?? null, mejor: 'menor',
+      valor: (p) => {
+        const c = p.comparisonMarket
+        if (c == null) return <SinDato />
+        return <span className={c < 0 ? 'text-emerald-600' : c > 5 ? 'text-red-600' : ''}>{c > 0 ? '+' : ''}{c.toFixed(1)}%</span>
+      },
+    },
+    {
+      t: 'Trust Score', numero: (p) => p.trustScore, mejor: 'mayor',
+      valor: (p) => {
+        const n = getTrustLevel(p.trustScore)
+        return <span className={`inline-flex items-center gap-1.5 font-bold ${n.color}`}><Shield className="w-4 h-4" />{p.trustScore}/100 · {n.label}</span>
+      },
+    },
+    {
+      t: 'Papeles',
+      valor: (p) => (
+        <span className="inline-flex items-center gap-1">
+          {p.statusLegal === 'Saneado' ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+            : p.statusLegal === 'En Trámite' ? <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+            : <XCircle className="w-3.5 h-3.5 text-red-500" />}
+          {p.statusLegal}
+        </span>
+      ),
+    },
+    {
+      t: 'Servicios',
+      valor: (p) => {
+        const s = Object.values(parseJSON<Record<string, string>>(p.urbanServices, {}))
+        if (!s.length) return <SinDato />
+        const n = s.filter(servicioDisponible).length
+        return <span className={n === s.length ? 'text-emerald-600' : 'text-amber-600'}>{n} de {s.length}</span>
+      },
+    },
+  ]
+}
 
-  // Find best value for each metric
-  const bestValues: Record<string, number | string> = {}
-  for (const metric of metrics) {
-    if (metric.best === 'match') {
-      bestValues[metric.key] = 'Saneado'
-    } else if (metric.best === 'lowest') {
-      const vals = properties.map((p) => (typeof metric.getValue(p) === 'number' ? metric.getValue(p) as number : Infinity)).filter(v => v !== Infinity)
-      bestValues[metric.key] = vals.length > 0 ? Math.min(...vals) : ''
-    } else {
-      const vals = properties.map((p) => (typeof metric.getValue(p) === 'number' ? metric.getValue(p) as number : -Infinity)).filter(v => v !== -Infinity)
-      bestValues[metric.key] = vals.length > 0 ? Math.max(...vals) : ''
-    }
-  }
-
-  const emptySlots = Math.max(0, 3 - properties.length)
-
+export function PropertyComparator({ properties, onRemove, onClear }: Props) {
+  const vacios = Array.from({ length: Math.max(0, MAX_COMPARAR - properties.length) }, (_, i) => i)
+  const mezcla = properties.some(esAlquiler) && !properties.every(esAlquiler)
   return (
     <div className="rounded-xl border border-gray-200 overflow-hidden">
       <div className="bg-noche text-white px-5 py-3 flex items-center justify-between">
-        <h3 className="font-semibold text-sm tracking-wide uppercase">Comparador de Propiedades</h3>
-        <Button variant="ghost" size="sm" onClick={onClear} className="text-gray-400 hover:text-white h-7 text-xs">
-          Limpiar
-        </Button>
+        <h2 className="font-semibold text-sm tracking-wide uppercase">Comparador</h2>
+        <Button variant="ghost" size="sm" onClick={onClear} className="text-white/70 hover:text-noche h-8 text-xs">Vaciar</Button>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-gray-50">
-              <th className="text-left p-3 text-xs font-medium text-gray-400 uppercase w-32">Métrica</th>
-              {properties.map((p) => (
-                <th key={p.id} className="p-3 text-center min-w-[180px]">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-gray-900 leading-tight">{p.title}</p>
-                    <div className="flex items-center justify-center gap-1 text-[10px] text-gray-500">
-                      <MapPin className="w-2.5 h-2.5" />
-                      {p.district}, {p.department}
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 text-[10px] text-red-500 hover:text-red-700 hover:bg-red-50"
-                      onClick={() => onRemove(p.id)}
-                    >
-                      <XCircle className="w-3 h-3 mr-0.5" />
-                      Quitar
+            <tr className="align-top">
+              <th className="p-3 w-32"><span className="sr-only">Dato</span></th>
+              {properties.map((p) => {
+                const estado = getEstadoComercial(p.estado)
+                return (
+                  <th key={p.id} scope="col" className="p-3 text-center min-w-[180px] font-normal">
+                    <Link href={`/propiedades/${p.slug}`} className="block group">
+                      <span className="relative block aspect-[16/10] rounded-lg overflow-hidden bg-gray-100">
+                        {p.imageUrl && <Foto src={p.imageUrl} alt={p.title} sizes="(min-width: 768px) 33vw, 180px" />}
+                        {estado.valor !== 'disponible' && <Badge className={`absolute left-2 top-2 ${estado.clase}`}>{estado.label}</Badge>}
+                      </span>
+                      <span className="block mt-2 text-sm font-semibold text-gray-900 leading-tight group-hover:text-marca">{p.title}</span>
+                    </Link>
+                    <span className="mt-1 flex items-center justify-center gap-1 text-xs text-gray-500"><MapPin className="w-3 h-3" />{p.district}</span>
+                    <Button variant="ghost" size="sm" className="mt-1 h-8 text-xs text-red-500 hover:text-red-700 hover:bg-red-50" onClick={() => onRemove(p.id)}>
+                      <XCircle className="w-3.5 h-3.5 mr-0.5" /> Quitar
                     </Button>
-                  </div>
-                </th>
-              ))}
-              {Array.from({ length: emptySlots }).map((_, i) => (
-                <th key={`empty-${i}`} className="p-3 text-center min-w-[180px] text-gray-300">
-                  <div className="border-2 border-dashed border-gray-200 rounded-lg p-4 text-xs">
+                  </th>
+                )
+              })}
+              {vacios.map((i) => (
+                <th key={i} className="p-3 min-w-[180px] font-normal">
+                  <Link href="/propiedades" className="flex aspect-[16/10] items-center justify-center rounded-lg border-2 border-dashed border-gray-200 text-xs text-gray-500 hover:border-marca hover:text-marca">
                     Agregar propiedad
-                  </div>
+                  </Link>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {/* Property Image */}
-            <tr className="border-t border-gray-100">
-              <td className="p-3 text-xs font-medium text-gray-400 uppercase">Vista</td>
-              {properties.map((p) => (
-                <td key={p.id} className="p-2 text-center">
-                  <div className="aspect-[16/10] rounded-lg overflow-hidden bg-gray-100">
-                    {p.imageUrl ? (
-                      <img src={p.imageUrl} alt={p.title} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-300">Sin imagen</div>
-                    )}
-                  </div>
-                </td>
-              ))}
-              {Array.from({ length: emptySlots }).map((_, i) => (
-                <td key={`empty-img-${i}`} className="p-2" />
-              ))}
-            </tr>
-
-            {/* Trust Score Visual */}
-            <tr className="border-t border-gray-100 bg-gray-50/50">
-              <td className="p-3 text-xs font-medium text-gray-400 uppercase">Trust Score</td>
-              {properties.map((p) => {
-                const trust = getTrustLevel(p.trustScore)
-                return (
-                  <td key={p.id} className="p-2 text-center">
-                    <div className="flex flex-col items-center gap-1">
-                      <div className="flex items-center gap-1.5">
-                        <Shield className={`w-4 h-4 ${trust.color}`} />
-                        <span className={`text-lg font-bold ${trust.color}`}>{p.trustScore}</span>
-                      </div>
-                      <Badge variant="outline" className={`text-[10px] ${trust.color} ${trust.bgColor}`}>
-                        {trust.label}
-                      </Badge>
-                    </div>
-                  </td>
-                )
-              })}
-              {Array.from({ length: emptySlots }).map((_, i) => (
-                <td key={`empty-trust-${i}`} className="p-2" />
-              ))}
-            </tr>
-
-            {/* Metrics */}
-            {metrics.map((metric) => (
-              <tr key={metric.key} className="border-t border-gray-100">
-                <td className="p-3 text-xs font-medium text-gray-500">{metric.label}</td>
-                {properties.map((p) => {
-                  const value = metric.getValue(p)
-                  const isBest =
-                    metric.best === 'match'
-                      ? value === bestValues[metric.key]
-                      : typeof value === 'number' && value === bestValues[metric.key]
-
-                  return (
-                    <td
-                      key={p.id}
-                      className={`p-3 text-center font-medium ${
-                        isBest ? 'bg-emerald-50 text-emerald-700' : 'text-gray-700'
-                      }`}
-                    >
-                      <div className="flex items-center justify-center gap-1">
-                        {metric.key === 'price' && typeof value === 'number' && (
-                          <span className="text-xs">{formatPrice(value)}</span>
-                        )}
-                        {metric.key === 'precioM2' && typeof value === 'number' && (
-                          <span className="text-xs">{formatPricePerM2(value)}</span>
-                        )}
-                        {metric.key === 'areaTotal' && typeof value === 'number' && (
-                          <span className="text-xs">{formatArea(value)}</span>
-                        )}
-                        {metric.key === 'trustScore' && typeof value === 'number' && (
-                          <span className="text-xs">{value}/100</span>
-                        )}
-                        {metric.key === 'statusLegal' && (
-                          <div className="flex items-center justify-center gap-1">
-                            {value === 'Saneado' ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                            ) : value === 'En Trámite' ? (
-                              <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                            ) : (
-                              <XCircle className="w-3.5 h-3.5 text-red-500" />
-                            )}
-                            <span className="text-xs">{value as string}</span>
-                          </div>
-                        )}
-                        {metric.key === 'comparisonMarket' && (
-                          <span className={`text-xs flex items-center justify-center gap-1 ${
-                            p.comparisonMarket !== null && p.comparisonMarket < 0 ? 'text-emerald-600' : 'text-red-600'
-                          }`}>
-                            {p.comparisonMarket !== null && p.comparisonMarket < 0 ? (
-                              <TrendingDown className="w-3 h-3" />
-                            ) : p.comparisonMarket !== null && p.comparisonMarket > 5 ? (
-                              <TrendingUp className="w-3 h-3" />
-                            ) : (
-                              <Minus className="w-3 h-3" />
-                            )}
-                            {value as string}
-                          </span>
-                        )}
-                        {isBest && (
-                          <Badge variant="outline" className="text-[9px] bg-emerald-100 text-emerald-700 border-emerald-200 px-1.5">
-                            ★
-                          </Badge>
-                        )}
-                      </div>
-                    </td>
-                  )
-                })}
-                {Array.from({ length: emptySlots }).map((_, i) => (
-                  <td key={`empty-${metric.key}-${i}`} className="p-3 text-center text-gray-300" />
-                ))}
-              </tr>
-            ))}
-
-            {/* Urban Services Summary */}
-            <tr className="border-t border-gray-100 bg-gray-50/50">
-              <td className="p-3 text-xs font-medium text-gray-400 uppercase">Servicios</td>
-              {properties.map((p) => {
-                const services = parseJSON<Record<string, string>>(p.urbanServices, {})
-                const available = Object.values(services).filter(
-                  (v) => v !== 'No disponible' && v !== 'Sin cobertura'
-                ).length
-                const total = Object.values(services).length
-                return (
-                  <td key={p.id} className="p-3 text-center">
-                    <span className={`text-xs font-semibold ${available === total ? 'text-emerald-600' : 'text-amber-600'}`}>
-                      {available}/{total} servicios
-                    </span>
-                  </td>
-                )
-              })}
-              {Array.from({ length: emptySlots }).map((_, i) => (
-                <td key={`empty-svc-${i}`} className="p-3" />
-              ))}
-            </tr>
+            {filas(properties).map((f) => {
+              const numeros = f.numero ? properties.map(f.numero).filter((n): n is number => n !== null) : []
+              const mejor = numeros.length > 1 && new Set(numeros).size > 1 ? (f.mejor === 'menor' ? Math.min(...numeros) : Math.max(...numeros)) : null
+              return (
+                <tr key={f.t} className="border-t border-gray-100">
+                  <th scope="row" className="p-3 text-left text-xs font-medium text-gray-500">{f.t}</th>
+                  {properties.map((p) => {
+                    const gana = mejor !== null && f.numero?.(p) === mejor
+                    return (
+                      <td key={p.id} className={`p-3 text-center text-[13px] font-medium ${gana ? 'bg-emerald-50 text-emerald-700' : 'text-gray-700'}`}>
+                        <span className="inline-flex items-center gap-1.5">
+                          {f.valor(p)}
+                          {gana && <Star className="w-3.5 h-3.5 fill-current" aria-label="Mejor valor" />}
+                        </span>
+                      </td>
+                    )
+                  })}
+                  {vacios.map((i) => <td key={i} />)}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
 
-      {/* Summary */}
-      <div className="px-5 py-4 bg-gray-50 border-t border-gray-200">
-        <p className="text-xs text-gray-500">
-          <span className="font-semibold text-emerald-600">★</span> indica el mejor valor en cada métrica.
-          El comparador prioriza datos técnicos sobre estética.
-        </p>
-      </div>
+      <p className="px-5 py-4 bg-gray-50 border-t border-gray-200 text-xs text-gray-500">
+        La estrella marca el mejor valor de cada fila.{mezcla ? ' El precio no se compara porque hay propiedades en venta y en alquiler.' : ''}
+      </p>
     </div>
   )
 }
