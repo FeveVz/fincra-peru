@@ -1,0 +1,31 @@
+// Lugares turísticos del mapa. Lista elegida a mano: OpenStreetMap trae más de 300 puntos
+// (cientos de geoglifos sueltos, negocios y nombres repetidos) y taparían lo importante.
+// Las ubicaciones salen de OpenStreetMap (31 dic 2026).
+export const TURISMO_ICA: { nombre: string; lat: number; lon: number }[] = [
+  { nombre: 'Oasis de Huacachina', lat: -14.08753, lon: -75.76299 },
+  { nombre: 'Museo Regional de Ica', lat: -14.07259, lon: -75.73391 },
+  { nombre: 'Museo Científico Javier Cabrera', lat: -14.06446, lon: -75.72949 },
+  { nombre: 'La Bruja de Cachiche', lat: -14.09132, lon: -75.73663 },
+  { nombre: 'La Palmera de Siete Cabezas', lat: -14.09473, lon: -75.73558 },
+  { nombre: 'Viñedo y hacienda Tacama', lat: -14.00079, lon: -75.71689 },
+  { nombre: 'Bodega El Catador', lat: -14.0093, lon: -75.75418 },
+  { nombre: 'Bodega Lazo', lat: -14.00043, lon: -75.75097 },
+  { nombre: 'Cañón de los Perdidos', lat: -14.75527, lon: -75.51405 },
+  { nombre: 'Museo de la Reserva Nacional de Paracas', lat: -13.86807, lon: -76.27299 },
+  { nombre: 'El Candelabro de Paracas', lat: -13.79454, lon: -76.3086 },
+  { nombre: 'Playa Roja', lat: -13.89258, lon: -76.30708 },
+  { nombre: 'Playa La Mina', lat: -13.91197, lon: -76.31813 },
+  { nombre: 'Playa Yumaque', lat: -13.90938, lon: -76.28278 },
+  { nombre: 'Mirador La Catedral', lat: -13.93679, lon: -76.28428 },
+  { nombre: 'Tambo Colorado', lat: -13.70611, lon: -75.82889 },
+  { nombre: 'Laguna de Morón', lat: -13.76024, lon: -75.98209 },
+  { nombre: 'Huaca La Centinela', lat: -13.45017, lon: -76.17104 },
+  { nombre: 'Líneas de Nasca', lat: -14.6986, lon: -75.13125 },
+  { nombre: 'Museo María Reiche', lat: -14.68172, lon: -75.13666 },
+  { nombre: 'Museo Didáctico Antonini', lat: -14.82545, lon: -74.92924 },
+  { nombre: 'Acueductos de Ocongalla', lat: -14.83986, lon: -74.98938 },
+  { nombre: 'Centro ceremonial de Cahuachi', lat: -14.81845, lon: -75.11642 },
+  { nombre: 'Cementerio de Chauchilla', lat: -14.98268, lon: -74.9269 },
+  { nombre: 'Líneas de Palpa', lat: -14.52798, lon: -75.16594 },
+  { nombre: 'Petroglifos de Chichictara', lat: -14.46545, lon: -75.13591 },
+]

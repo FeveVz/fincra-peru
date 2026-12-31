@@ -14,7 +14,7 @@ export function GET() {
 ## Zonas
 - [Propiedades en Ica por distrito](${SITE_URL}/ica): una página por distrito y por tipo, en venta y en alquiler.
 - [Precio por m² en Ica por distrito y tipo](${SITE_URL}/ica/precio-m2)
-- [Mapa de Ica](${SITE_URL}/ica/mapa): universidades, comercio, carreteras y propiedades.
+- [Mapa de Ica](${SITE_URL}/ica/mapa): centros comerciales, salud, universidades, colegios, turismo, carreteras y propiedades, con distancias.
 
 ## Propiedades
 - [Todas las propiedades](${SITE_URL}/propiedades)

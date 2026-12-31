@@ -9,7 +9,8 @@ import { CompareBar } from '@/components/site/compare-bar'
 import { BotonAlerta } from '@/components/site/boton-alerta'
 import { Destacadas } from '@/components/home/destacadas'
 import { CENTRO_DISTRITO } from '@/lib/ica-geo'
-import { km, type Lugar } from '@/lib/capas-osm'
+import type { Lugar } from '@/lib/capas-osm'
+import { km } from '@/lib/distancias'
 import { SITE_URL } from '@/lib/properties-server'
 import { DISTRITOS_ICA, TIPOS_ZONA, esOperacion, m2Principal, resumenAlquiler, resumenM2, slugTipo, slugZona, type Operacion, type TipoZona } from '@/lib/zonas'
 
@@ -25,7 +26,7 @@ export function cercaDe(distrito: string, osm: { fecha: string; lugares: Lugar[]
     .map((l) => ({ ...l, d: km(centro, [l.lon, l.lat]) }))
     .filter((l) => l.d <= RADIO_KM)
     .sort((a, b) => a.d - b.d)
-  return { fecha: osm.fecha, uni: con.filter((l) => l.tipo === 'universidad'), com: con.filter((l) => l.tipo === 'comercio') }
+  return { fecha: osm.fecha, uni: con.filter((l) => l.tipo === 'universidad'), com: con.filter((l) => l.tipo === 'comercio' || l.tipo === 'centro_comercial') }
 }
 
 // Preguntas que se responden SOLO con datos que tenemos (publicaciones y OpenStreetMap)

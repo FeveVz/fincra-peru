@@ -65,18 +65,21 @@ const COMPARAR: Record<string, (a: Property, b: Property) => number> = {
   bajo_zona: (a, b) => (a.comparisonMarket ?? Infinity) - (b.comparisonMarket ?? Infinity) || 0,
 }
 
+// Lo que se elige con listas y botones (sin el texto). Lo usan /propiedades y el mapa
+type Filtrable = Pick<Property, 'district' | 'propertyType' | 'operationType' | 'statusLegal' | 'price'>
+export const cumple = (p: Filtrable, f: Filtros) =>
+  (f.distrito === 'all' || p.district === f.distrito) &&
+  (f.tipo === 'all' || p.propertyType === f.tipo) &&
+  (f.operacion === 'all' || (p.operationType || 'venta') === f.operacion) &&
+  (f.legal === 'all' || p.statusLegal === f.legal) &&
+  (!f.precio || p.price <= f.precio)
+
 export function aplicarFiltros(lista: Property[], f: Filtros): Property[] {
   // Cada palabra debe aparecer en algún dato (ej. «terreno pueblo nuevo»)
   const palabras = normal(f.q).split(/\s+/).filter(Boolean)
   const vendida = (p: Property) => (p.estado === 'vendida' ? 1 : 0)
   return lista
-    .filter((p) =>
-      (f.distrito === 'all' || p.district === f.distrito) &&
-      (f.tipo === 'all' || p.propertyType === f.tipo) &&
-      (f.operacion === 'all' || (p.operationType || 'venta') === f.operacion) &&
-      (f.legal === 'all' || p.statusLegal === f.legal) &&
-      (!f.precio || p.price <= f.precio)
-    )
+    .filter((p) => cumple(p, f))
     .filter((p) => {
       if (!palabras.length) return true
       const texto = normal([p.title, p.description, p.district, p.province, p.zone ?? '', p.address ?? '', p.propertyType.replace('_', ' ')].join(' '))

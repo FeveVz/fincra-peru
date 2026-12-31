@@ -1,5 +1,9 @@
 import { after } from 'next/server'
 import { unstable_cache } from 'next/cache'
+import { km } from '@/lib/distancias'
+import { tipoDe, type TipoLugar } from '@/lib/lugares-nombres'
+import { TURISMO_ICA } from '@/content/turismo-ica'
+import copia from '@/content/osm-ica.json'
 
 // Datos de OpenStreetMap (Overpass) para todo el departamento de Ica.
 // Se guardan 1 día, ya resumidos: la respuesta completa pesa casi 3 MB y no entra en la caché.
@@ -16,6 +20,7 @@ type Elemento = {
 }
 
 async function consultar(consulta: string): Promise<Elemento[]> {
+  const fallos: string[] = []
   for (const url of SERVIDORES) {
     try {
       const res = await fetch(url, {
@@ -25,49 +30,65 @@ async function consultar(consulta: string): Promise<Elemento[]> {
         cache: 'no-store',
         signal: AbortSignal.timeout(25000),
       })
-      if (!res.ok) continue
-      const { elements } = (await res.json()) as { elements: Elemento[] }
+      if (!res.ok) { fallos.push(`${res.status}`); continue }
+      const { elements, remark } = (await res.json()) as { elements: Elemento[]; remark?: string }
       if (elements.length) return elements
-    } catch { /* prueba el siguiente */ }
+      fallos.push(remark ?? 'sin datos')
+    } catch (e) { fallos.push(e instanceof Error ? e.name : 'error') /* prueba el siguiente */ }
   }
   // Se lanza el error para que el fallo NO quede guardado todo el día
-  throw new Error('OpenStreetMap no respondió')
+  throw new Error(`OpenStreetMap no respondió (${fallos.join(', ')})`)
 }
 
 const hoyLargo = () => new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Lima' })
 // 5 decimales (~1 m) para que pese menos
 const r = (n: number) => Math.round(n * 1e5) / 1e5
 
-export type Lugar = { nombre: string; tipo: 'universidad' | 'comercio'; lat: number; lon: number }
+export type { TipoLugar }
+export type Lugar = { nombre: string; tipo: TipoLugar; lat: number; lon: number }
 
-// Universidades, institutos y comercio
-export const lugaresIca = unstable_cache(
+const normal = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+// Todo lo que el mapa muestra como punto
+const lugaresVivos = unstable_cache(
   async (): Promise<{ fecha: string; lugares: Lugar[] }> => {
     const elementos = await consultar(`(
-      nwr["amenity"~"^(university|college|marketplace)$"](area.ica);
-      nwr["shop"~"^(mall|supermarket|department_store)$"](area.ica);
+      nwr["amenity"~"^(university|college|marketplace|hospital|clinic|school)$"]["name"](area.ica);
+      nwr["healthcare"~"^(hospital|clinic|centre)$"]["name"](area.ica);
+      nwr["shop"~"^(mall|supermarket|department_store)$"]["name"](area.ica);
+      nwr["place"="square"]["name"](area.ica);
+      nwr["leisure"="park"]["name"~"^(Plaza|Plazuela)",i](area.ica);
     );out center tags;`)
-    const lugares: Lugar[] = []
+    const lugares: Lugar[] = TURISMO_ICA.map((t) => ({ ...t, tipo: 'turismo' as const }))
+    const vistos = new Map<string, [number, number][]>()
     for (const e of elementos) {
       const t = e.tags ?? {}
       const lat = e.lat ?? e.center?.lat
       const lon = e.lon ?? e.center?.lon
-      if (!t.name || lat == null || lon == null) continue
-      lugares.push({ nombre: t.name, tipo: t.amenity === 'university' || t.amenity === 'college' ? 'universidad' : 'comercio', lat: r(lat), lon: r(lon) })
+      const tipo = tipoDe(t)
+      if (!tipo || lat == null || lon == null) continue
+      // OpenStreetMap a veces tiene el mismo lugar dos veces (punto y edificio)
+      const clave = `${tipo}|${normal(t.name)}`
+      const otros = vistos.get(clave) ?? []
+      if (otros.some((o) => km(o, [lon, lat]) < 0.2)) continue
+      vistos.set(clave, [...otros, [lon, lat]])
+      lugares.push({ nombre: t.name, tipo, lat: r(lat), lon: r(lon) })
     }
     return { fecha: hoyLargo(), lugares }
   },
-  ['osm-lugares-ica-v3'],
+  ['osm-lugares-ica-v5'],
   { revalidate: UN_DIA },
 )
 
-// Para las páginas de zona: si OpenStreetMap demora, la página sale igual (sin «qué hay cerca»)
+// Si OpenStreetMap falla o demora, se usa la última copia guardada en el código (con su fecha a la vista)
 // y la consulta termina por detrás para la siguiente visita.
-export async function lugaresIcaPronto(esperaMs = 4000) {
-  const consulta = lugaresIca().catch(() => null)
+const conCopia = <T,>(vivos: () => Promise<T>, guardado: T) => async (esperaMs = 8000): Promise<T> => {
+  const consulta = vivos().catch((e) => { console.error('[osm]', e instanceof Error ? e.message : e); return guardado })
   after(() => consulta)
-  return Promise.race([consulta, new Promise<null>((ok) => setTimeout(() => ok(null), esperaMs))])
+  return Promise.race([consulta, new Promise<T>((ok) => setTimeout(() => ok(guardado), esperaMs))])
 }
+
+export const lugaresIca = conCopia(lugaresVivos, { fecha: copia.fecha, lugares: copia.lugares as Lugar[] })
 
 export type Via = { nombre: string; puntos: [number, number][] }
 
@@ -86,7 +107,7 @@ function simplificar(pts: [number, number][], tol = 0.0004): [number, number][] 
   return [...simplificar(pts.slice(0, idx + 1), tol).slice(0, -1), ...simplificar(pts.slice(idx), tol)]
 }
 
-export const carreterasIca = unstable_cache(
+const carreterasVivas = unstable_cache(
   async (): Promise<Via[]> => {
     const elementos = await consultar('way["highway"~"^(motorway|trunk|primary)$"](area.ica);out geom tags;')
     return elementos
@@ -103,10 +124,4 @@ export const carreterasIca = unstable_cache(
   { revalidate: UN_DIA },
 )
 
-// Distancia en línea recta, en km
-export function km(a: [number, number], b: [number, number]) {
-  const R = 6371, rad = Math.PI / 180
-  const dLat = (b[1] - a[1]) * rad, dLon = (b[0] - a[0]) * rad
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(h))
-}
+export const carreterasIca = conCopia(carreterasVivas, copia.vias as Via[])

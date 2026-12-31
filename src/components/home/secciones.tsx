@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { Search, Home, GraduationCap, Route, ShoppingBag } from 'lucide-react'
+import { Search, Home, GraduationCap, Route, ShoppingBag, HeartPulse, School, Camera } from 'lucide-react'
 import type { Property } from '@/stores/property-store'
 import { VentanaPaso } from './ventana-paso'
 import { m2Principal } from '@/lib/zonas'
@@ -102,9 +102,12 @@ export function CabezaDestacadas() {
 
 const CAPAS = [
   { t: 'Propiedades', i: Home },
+  { t: 'Centros comerciales', i: ShoppingBag },
+  { t: 'Salud', i: HeartPulse },
   { t: 'Universidades', i: GraduationCap },
+  { t: 'Colegios', i: School },
+  { t: 'Turismo', i: Camera },
   { t: 'Carreteras', i: Route },
-  { t: 'Comercio', i: ShoppingBag },
 ]
 
 export function MapaTeaser() {
@@ -112,7 +115,7 @@ export function MapaTeaser() {
     <section className="bg-niebla py-12 md:py-16">
       <div className="max-w-7xl mx-auto px-5 md:px-8 grid md:grid-cols-[1fr_1.5fr] gap-9 items-center">
         <div>
-          <Cabeza kick="Mapa de Ica" titulo="Mira qué hay cerca antes de comprar" bajada="Universidades, carreteras y comercio, con fuente y fecha. Y las propiedades encima." />
+          <Cabeza kick="Mapa de Ica" titulo="Mira qué hay cerca antes de comprar" bajada="Toca una propiedad y mira a qué distancia le quedan la universidad, el centro comercial, la carretera y la plaza." />
           <div className="flex flex-wrap gap-2 mt-5">
             {CAPAS.map(({ t, i: I }) => (
               <span key={t} className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-gray-200 bg-white px-3 py-1.5 text-sm font-bold text-noche">
@@ -120,7 +123,6 @@ export function MapaTeaser() {
               </span>
             ))}
           </div>
-          <p className="mt-3 text-sm text-gray-500">Pronto: obras públicas, turismo y zonas de riesgo.</p>
           <Link href="/ica/mapa" className={`${btnAzul} mt-6`}>Abrir el mapa de Ica</Link>
         </div>
         <Link href="/ica/mapa" className="relative block rounded-2xl overflow-hidden border-[1.5px] border-gray-200 bg-[#E9EDF5]" aria-label="Abrir el mapa de Ica">
