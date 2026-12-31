@@ -55,7 +55,7 @@ const VACIO: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: 
 // Nombres escritos junto a cada punto: los lugares grandes desde lejos, los demás al acercarse. Donde no entran, MapLibre los omite
 const NOMBRES_DESDE: Record<CapaLugar | 'obras', number> = { centro_comercial: 12, universidad: 12.5, turismo: 11, obras: 11, salud: 13, comercio: 14, colegio: 14.5 }
 const NOMBRE: SymbolLayerSpecification['layout'] = {
-  'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 15, 13], 'text-max-width': 9, 'text-padding': 1,
+  'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 15, 13], 'text-max-width': 9, 'text-padding': 1,
   'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.4, 'text-justify': 'auto',
 }
 const enZona = ([x, y]: Punto, z: Zona) => x >= z.o && x <= z.e && y >= z.s && y <= z.n
@@ -174,7 +174,8 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
           m.addLayer({
             id: `nombre-${c}`, type: 'symbol', source: c, minzoom: NOMBRES_DESDE[c],
             layout: { ...NOMBRE, 'text-field': ['get', 'nombre'] },
-            paint: { 'text-color': capa(c).color, 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
+            // El color ya lo da el ícono: el nombre va en un solo tono para que la pantalla no se sature
+            paint: { 'text-color': '#2B3654', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
           })
         }
         for (const c of conIcono) {
@@ -193,7 +194,7 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
         m.addLayer({ id: 'cerca', type: 'line', source: 'cerca', paint: { 'line-color': '#1D3A9E', 'line-width': 2, 'line-dasharray': [2, 2] } })
         m.addSource('propiedades', { type: 'geojson', data: VACIO })
         m.addLayer({ id: 'propiedades', type: 'circle', source: 'propiedades', paint: { 'circle-color': ['match', ['get', 'estado'], 'vendida', '#9AA3B5', '#1D3A9E'], 'circle-radius': 11, 'circle-stroke-color': '#FFC861', 'circle-stroke-width': 3 } })
-        if (letras) m.addLayer({ id: 'propiedades-precio', type: 'symbol', source: 'propiedades', layout: { ...NOMBRE, 'text-field': ['get', 'precio'], 'text-size': 14, 'text-radial-offset': 1.2, 'text-allow-overlap': true }, paint: { 'text-color': '#1D3A9E', 'text-halo-color': '#fff', 'text-halo-width': 2 } })
+        if (letras) m.addLayer({ id: 'propiedades-precio', type: 'symbol', source: 'propiedades', layout: { ...NOMBRE, 'text-font': ['Noto Sans Bold'], 'text-field': ['get', 'precio'], 'text-size': 14, 'text-radial-offset': 1.2, 'text-allow-overlap': true }, paint: { 'text-color': '#1D3A9E', 'text-halo-color': '#fff', 'text-halo-width': 2 } })
 
         // Lo que hay alrededor de donde se tocó, de lo más cercano a lo más lejano. No hace falta acertarle al punto
         const alrededor = ({ x, y }: { x: number; y: number }, r: number): Tocado[] => {
@@ -309,7 +310,7 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
       const t = tramoM2(p.prom, conDato)
       const el = document.createElement('div')
       const ok = p.n >= MINIMO_M2
-      el.className = 'rounded-full px-3 py-1.5 text-center font-bold shadow-lg border-2 border-white leading-tight pointer-events-none'
+      el.className = 'rounded-full px-3 py-1.5 text-center font-medium shadow-lg border-2 border-white leading-tight pointer-events-none'
       el.style.background = ok ? TRAMOS_M2[t].fondo : '#E5E7EB'
       el.style.color = ok ? TRAMOS_M2[t].letra : '#5B6478'
       const [a, b] = [document.createElement('div'), document.createElement('div')]
@@ -353,7 +354,7 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
 
   const boton = (id: Exclude<Panel, 'propiedad' | null>, t: string, I: typeof Layers, n = 0) => (
     <button type="button" aria-pressed={panel === id} onClick={() => setPanel(panel === id ? null : id)}
-      className={`h-11 px-3.5 rounded-xl shadow-lg border font-bold text-sm flex items-center gap-1.5 ${panel === id ? 'bg-marca border-marca text-white' : 'bg-white border-gray-200 text-noche'}`}>
+      className={`h-11 px-3.5 rounded-xl shadow-lg border font-medium text-sm flex items-center gap-1.5 ${panel === id ? 'bg-marca border-marca text-white' : 'bg-white border-gray-200 text-noche'}`}>
       <I className="w-4 h-4" /> {t}
       {n > 0 && <span className={`min-w-5 h-5 px-1 rounded-full text-[11px] flex items-center justify-center ${panel === id ? 'bg-white text-marca' : 'bg-marca text-white'}`}>{n}</span>}
     </button>
@@ -365,17 +366,17 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
       <div className="absolute inset-0 bg-niebla"><div ref={caja} className="w-full h-full" /></div>
       {base === 'cargando' && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <p className="flex items-center gap-2 text-sm font-bold text-gray-500"><Loader2 className="w-4 h-4 animate-spin" /> Cargando el mapa…</p>
+          <p className="flex items-center gap-2 text-sm font-medium text-gray-500"><Loader2 className="w-4 h-4 animate-spin" /> Cargando el mapa…</p>
         </div>
       )}
       {base === 'fallo' && (
         <div className="absolute inset-0 z-20 flex items-center justify-center p-6">
           <div className="max-w-sm text-center bg-white rounded-2xl border border-gray-200 shadow-xl p-6">
-            <p className="font-bold text-noche">El mapa no cargó</p>
+            <p className="font-medium text-noche">El mapa no cargó</p>
             <p className="text-sm text-gray-600 mt-1">El servicio del mapa no respondió. Revisa tu conexión y vuelve a intentar, o mira las propiedades en lista.</p>
             <div className="mt-4 flex gap-2 justify-center">
-              <button type="button" onClick={reintentar} className="h-10 px-4 rounded-lg bg-marca text-white text-sm font-bold">Reintentar</button>
-              <Link href="/propiedades" className="h-10 px-4 rounded-lg border-[1.5px] border-marca text-marca text-sm font-bold inline-flex items-center">Ver en lista</Link>
+              <button type="button" onClick={reintentar} className="h-10 px-4 rounded-lg bg-marca text-white text-sm font-medium">Reintentar</button>
+              <Link href="/propiedades" className="h-10 px-4 rounded-lg border-[1.5px] border-marca text-marca text-sm font-medium inline-flex items-center">Ver en lista</Link>
             </div>
           </div>
         </div>
@@ -387,14 +388,14 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
         {boton('capas', 'Capas', Layers)}
         {obras.length > 0 && boton('obras', 'Obras', Construction)}
         {movido && base === 'listo' && (
-          <button type="button" onClick={buscarAqui} className="h-11 px-4 rounded-xl shadow-lg bg-luz text-noche font-bold text-sm flex items-center gap-1.5">
+          <button type="button" onClick={buscarAqui} className="h-11 px-4 rounded-xl shadow-lg bg-luz text-noche font-medium text-sm flex items-center gap-1.5">
             <SearchCheck className="w-4 h-4" /> Buscar en esta zona
           </button>
         )}
         {base === 'listo' && sinCalles && (
           <div className="bg-white rounded-xl border border-gray-200 shadow-lg px-4 py-2 flex items-center gap-3 text-sm">
             <span className="text-noche">No cargó el mapa de calles.</span>
-            <button type="button" onClick={reintentar} className="font-bold text-marca shrink-0">Reintentar</button>
+            <button type="button" onClick={reintentar} className="font-medium text-marca shrink-0">Reintentar</button>
           </div>
         )}
       </div>
@@ -423,7 +424,7 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
       {base === 'listo' && (
         <div className={`absolute z-[5] bottom-16 md:bottom-8 left-1/2 -translate-x-1/2 ${panel ? 'hidden md:block' : ''}`}>
           <BotonAlerta criterios={criterios(vista)} texto="Avísame si sale algo aquí"
-            className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-full font-bold text-sm bg-marca text-white shadow-xl whitespace-nowrap hover:bg-marca-hover" />
+            className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-full font-medium text-sm bg-marca text-white shadow-xl whitespace-nowrap hover:bg-marca-hover" />
         </div>
       )}
     </div>

@@ -74,6 +74,8 @@
     linear-gradient(#16275a, #16275a);
 }
 
+/* MapLibre trae Arial: las ventanas y los textos del mapa usan la letra de la web */
+.maplibregl-map, .maplibregl-map .maplibregl-popup, .maplibregl-map button { font-family: var(--font-figtree), sans-serif; }
 /* Ventana del mapa: la «x» de MapLibre es muy chica para el dedo */
-.maplibregl-popup-close-button { width: 32px; height: 32px; font-size: 20px; line-height: 1; color: #5B6478; }
-.maplibregl-popup-content { border-radius: 12px; padding: 12px 26px 12px 14px; }
+.maplibregl-popup .maplibregl-popup-close-button { width: 32px; height: 32px; font-size: 20px; line-height: 1; color: #5B6478; }
+.maplibregl-popup .maplibregl-popup-content { border-radius: 12px; padding: 12px 30px 12px 12px; }
