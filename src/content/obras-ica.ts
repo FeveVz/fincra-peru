@@ -47,7 +47,7 @@ export const OBRAS_ICA: Obra[] = [
     fuente: 'Agencia Andina',
     url: `${ANDINA}el-nino-anin-acelera-ica-prevencion-quebrada-cansas-trabajos-las-24-horas-1094563.aspx`,
     coord: [-75.67, -14.02],
-    aprobada: false,
+    aprobada: true,
   },
   {
     id: 'centro-salud-parcona',
@@ -62,7 +62,7 @@ export const OBRAS_ICA: Obra[] = [
     url: `${ANDINA}pronis-preve-entregar-14-hospitales-y-centros-salud-durante-2027-diversas-regiones-1101997.aspx`,
     fuenteMonto: { t: 'Monto: Agencia Andina, 4 ago 2025', url: `${ANDINA}ica-mas-s56-millones-avanza-construccion-nuevo-centro-salud-parcona-1039774.aspx` },
     coord: [-75.69933, -14.04993],
-    aprobada: false,
+    aprobada: true,
   },
   {
     id: 'taryc-la-tinguina',
@@ -76,7 +76,7 @@ export const OBRAS_ICA: Obra[] = [
     fuente: 'Agencia Andina',
     url: `${ANDINA}ica-vivienda-entrega-obras-agua-y-saneamiento-para-mas-68-mil-habitantes-1104475.aspx`,
     coord: [-75.7108, -14.0331],
-    aprobada: false,
+    aprobada: true,
   },
   {
     id: 'pozo-los-aquijes',
@@ -90,7 +90,7 @@ export const OBRAS_ICA: Obra[] = [
     fuente: 'Agencia Andina',
     url: `${ANDINA}ica-vivienda-entrega-obras-agua-y-saneamiento-para-mas-68-mil-habitantes-1104475.aspx`,
     coord: [-75.6914, -14.0975],
-    aprobada: false,
+    aprobada: true,
   },
   {
     id: 'chinchaysuyo',
@@ -132,7 +132,7 @@ export const OBRAS_ICA: Obra[] = [
     fuente: 'Agencia Andina',
     url: `${ANDINA}ica-priorizan-mas-s-650-millones-proyectos-agua-potable-y-saneamiento-1077584.aspx`,
     coord: [-76.12, -13.41],
-    aprobada: false,
+    aprobada: true,
   },
   {
     id: 'puerto-paracas',
@@ -146,7 +146,7 @@ export const OBRAS_ICA: Obra[] = [
     fuente: 'Agencia Andina',
     url: `${ANDINA}mtc-impulsa-infraestructura-estrategica-portuaria-aeroportuaria-y-vial-ica-1058618.aspx`,
     coord: [-76.292, -13.8],
-    aprobada: false,
+    aprobada: true,
   },
   {
     id: 'puerto-marcona',
@@ -160,7 +160,7 @@ export const OBRAS_ICA: Obra[] = [
     fuente: 'Agencia Andina',
     url: `${ANDINA}invertiran-mas-400-millones-el-nuevo-terminal-portuario-san-juan-marcona-1069248.aspx`,
     coord: [-75.172, -15.358],
-    aprobada: false,
+    aprobada: true,
   },
   {
     id: 'hospital-marcona',
@@ -187,7 +187,7 @@ export const OBRAS_ICA: Obra[] = [
     entidad: 'OTASS',
     fuente: 'Agencia Andina',
     url: `${ANDINA}ica-priorizan-mas-s-650-millones-proyectos-agua-potable-y-saneamiento-1077584.aspx`,
-    aprobada: false,
+    aprobada: true,
   },
   {
     id: 'tren-lima-ica',
@@ -200,7 +200,7 @@ export const OBRAS_ICA: Obra[] = [
     entidad: 'MTC y ProInversión',
     fuente: 'ProInversión, cartera de proyectos 2026',
     url: 'https://www.investinperu.pe/wp-content/uploads/0224/11/01.04.2026-cartera-app-y-pa_web.pdf',
-    aprobada: false,
+    aprobada: true,
   },
 ]
 
