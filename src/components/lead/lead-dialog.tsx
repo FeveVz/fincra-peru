@@ -66,7 +66,7 @@ export function LeadDialog({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>{titulo}</DialogTitle>
+              <DialogTitle className="text-balance leading-snug px-4 sm:px-0">{titulo}</DialogTitle>
               <DialogDescription>
                 {descripcion}
                 {proyecto ? ` Propiedad: ${proyecto}.` : ''}

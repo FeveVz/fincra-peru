@@ -69,9 +69,9 @@ export function PanelBuscar({ filtros, onCambio, resultados, hayZona, onQuitarZo
           </li>
         ))}
       </ul>
-      {n === 0 && <p className="text-sm text-gray-600">Todavía no hay nada publicado así. Déjanos tu celular y te avisamos cuando salga.</p>}
+      {n === 0 && <p className="text-sm text-gray-600">Todavía no hay propiedades así.</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <BotonAlerta criterios={criterios} texto="Avísame si sale algo aquí" />
+        <BotonAlerta criterios={criterios} texto="Avísame de propiedades en esta zona" />
         {!hayZona && n > 0 && <Link href={enlaceLista} className="text-sm font-medium text-marca">Ver en lista</Link>}
       </div>
     </div>

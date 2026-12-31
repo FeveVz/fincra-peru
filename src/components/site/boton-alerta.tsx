@@ -44,10 +44,10 @@ export function BotonAlerta({ criterios, className, texto = 'Crear alerta' }: { 
       <LeadDialog
         abierto={abierto}
         onCambio={setAbierto}
-        titulo="Te avisamos cuando aparezca"
-        descripcion={`Buscas ${busqueda}. Déjanos tu nombre y celular: cuando se publique algo así, te escribimos. Sin cuenta ni contraseña.`}
-        textoBoton="Crear mi alerta"
-        gracias="Tu alerta quedó guardada. Te escribimos cuando aparezca algo que encaje."
+        titulo={criterios.zona ? 'Te avisamos de propiedades en esta zona' : 'Te avisamos cuando aparezca'}
+        descripcion={`Déjanos tu nombre y celular. Te escribimos cuando se publiquen ${busqueda}.`}
+        textoBoton={criterios.zona ? 'Avísame' : 'Crear mi alerta'}
+        gracias={`Te escribimos cuando se publiquen ${busqueda}.`}
         mensaje={`Alerta de búsqueda: ${busqueda}`}
         extra={extra}
       />
