@@ -14,7 +14,9 @@ const puntos = (lugares: Lugar[], tipo: TipoLugar) =>
 
 export async function GET() {
   try {
-    const [{ fecha, lugares }, vias] = await Promise.all([lugaresIca(), carreterasIca()])
+    // Una detrás de otra: OpenStreetMap rechaza varias consultas a la vez desde la misma conexión
+    const { fecha, lugares } = await lugaresIca()
+    const vias = await carreterasIca()
     return NextResponse.json(
       {
         fuente: 'OpenStreetMap (colaboradores de OSM, licencia ODbL)',
@@ -26,6 +28,6 @@ export async function GET() {
     )
   } catch (error) {
     console.error('[mapa]', error instanceof Error ? error.message : error)
-    return NextResponse.json({ error: 'No se pudo leer OpenStreetMap' }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ error: 'No se pudo leer OpenStreetMap', detalle: error instanceof Error ? error.message : '' }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
   }
 }

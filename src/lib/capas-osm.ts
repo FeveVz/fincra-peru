@@ -17,6 +17,7 @@ type Elemento = {
 }
 
 async function consultar(consulta: string): Promise<Elemento[]> {
+  const fallos: string[] = []
   for (const url of SERVIDORES) {
     try {
       const res = await fetch(url, {
@@ -26,13 +27,14 @@ async function consultar(consulta: string): Promise<Elemento[]> {
         cache: 'no-store',
         signal: AbortSignal.timeout(25000),
       })
-      if (!res.ok) continue
-      const { elements } = (await res.json()) as { elements: Elemento[] }
+      if (!res.ok) { fallos.push(`${res.status}`); continue }
+      const { elements, remark } = (await res.json()) as { elements: Elemento[]; remark?: string }
       if (elements.length) return elements
-    } catch { /* prueba el siguiente */ }
+      fallos.push(remark ?? 'sin datos')
+    } catch (e) { fallos.push(e instanceof Error ? e.name : 'error') /* prueba el siguiente */ }
   }
   // Se lanza el error para que el fallo NO quede guardado todo el día
-  throw new Error('OpenStreetMap no respondió')
+  throw new Error(`OpenStreetMap no respondió (${fallos.join(', ')})`)
 }
 
 const hoyLargo = () => new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Lima' })
