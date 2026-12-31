@@ -101,6 +101,8 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
 
       m.on('load', async () => {
         clearTimeout(reloj)
+        // El estilo muestra el nombre de las calles chicas recién desde el acercamiento 15; los datos lo traen desde el 14
+        if (m.getLayer('highway-name-minor')) m.setLayerZoomRange('highway-name-minor', 14, 24)
         const vacio = { type: 'FeatureCollection' as const, features: [] }
         m.addSource('carreteras', { type: 'geojson', data: vacio })
         m.addLayer({ id: 'carreteras', type: 'line', source: 'carreteras', paint: { 'line-color': '#0E1A3D', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.5, 14, 5] } })
