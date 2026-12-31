@@ -33,8 +33,8 @@ export default function PublicaPage() {
             <p className="mt-3 text-base md:text-[18px] text-gray-600 max-w-lg">Venta o alquiler de terrenos, casas, departamentos y locales en todo el departamento de Ica.</p>
             <div className="mt-6 max-w-lg rounded-2xl border-[1.5px] border-gray-200 bg-white p-5">
               <p className="text-lg font-bold text-noche">Publicar es gratis</p>
-              <p className="mt-1 text-gray-600 text-[15px]">Si vendes, pagas 3 % + IGV del precio final solo cuando el comprador llegó por MiPropiedad.pe. Si vendes por tu cuenta, no pagas nada.</p>
-              <p className="mt-2 text-gray-600 text-[15px]">¿La alquilas o eres corredor? Te decimos las condiciones en la llamada, antes de publicar.</p>
+              <p className="mt-1 text-gray-600 text-[15px]">Si vendes, pagas 3 % + IGV del precio final solo cuando el comprador llegó por MiPropiedad.pe o por uno de nuestros corredores aliados. Si vendes por tu cuenta, no pagas nada.</p>
+              <p className="mt-2 text-gray-600 text-[15px]">¿La alquilas, eres corredor o inmobiliaria? Te decimos las condiciones en la llamada, antes de publicar.</p>
             </div>
             <ol className="mt-8 space-y-5">
               {PASOS.map((p, i) => (
