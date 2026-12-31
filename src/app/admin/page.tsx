@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useAdminProperties } from '@/components/admin/use-admin-properties'
 import { PropertyForm } from '@/components/admin/property-form'
 import { CargaFacil } from '@/components/admin/carga-facil'
@@ -27,6 +28,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
 
 export default function AdminPage() {
@@ -43,6 +47,12 @@ export default function AdminPage() {
   const [formCompleto, setFormCompleto] = useState(false)
 
   const { properties, loading, error: errorLista, cargar, guardar } = useAdminProperties()
+
+  const router = useRouter()
+  const [sinGuardar, setSinGuardar] = useState(false)
+  // Lo que la persona quiso hacer con cambios sin guardar: espera a que confirme
+  const [salida, setSalida] = useState<{ hacer: () => void } | null>(null)
+  const intentarSalir = (hacer: () => void) => (sinGuardar ? setSalida({ hacer }) : hacer())
 
   const [sesionVencida, setSesionVencida] = useState(false)
 
@@ -129,6 +139,24 @@ export default function AdminPage() {
     setEditingProperty(null)
   }
 
+  // Cerrar la pestaña o recargar: pregunta el navegador. Botón «atrás»: preguntamos nosotros,
+  // con una entrada extra en el historial para que la primera vez no saque del panel.
+  useEffect(() => {
+    if (!sinGuardar) return
+    const alCerrar = (e: BeforeUnloadEvent) => e.preventDefault()
+    const alVolver = () => {
+      window.history.pushState(null, '')
+      setSalida({ hacer: cerrarFormulario })
+    }
+    window.history.pushState(null, '')
+    window.addEventListener('beforeunload', alCerrar)
+    window.addEventListener('popstate', alVolver)
+    return () => {
+      window.removeEventListener('beforeunload', alCerrar)
+      window.removeEventListener('popstate', alVolver)
+    }
+  }, [sinGuardar])
+
   // Crea o edita según haya una propiedad elegida
   const guardarPropiedad = async (datos: Record<string, unknown>): Promise<true | string> => {
     const r = editingProperty ? await guardar('PUT', editingProperty.id, datos) : await guardar('POST', null, datos)
@@ -149,6 +177,12 @@ export default function AdminPage() {
     const r = await guardar('PUT', p.id, datos)
     if (r === true) toast.success(listo)
     else toast.error(r)
+  }
+
+  const irAlSitio = (e: React.MouseEvent) => {
+    if (!sinGuardar || e.metaKey || e.ctrlKey) return
+    e.preventDefault()
+    intentarSalir(() => router.push('/'))
   }
 
   const openEditForm = (property: Property) => {
@@ -276,11 +310,36 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+      <AlertDialog open={!!salida} onOpenChange={(abierto) => { if (!abierto) setSalida(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Tienes cambios sin guardar</AlertDialogTitle>
+            <AlertDialogDescription>
+              {editingProperty ? 'Si sales ahora, se pierde lo que cambiaste en esta propiedad.' : 'Si sales ahora, se pierde lo que cargaste de esta propiedad.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button
+              variant="ghost"
+              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => { const hacer = salida?.hacer; setSalida(null); setSinGuardar(false); hacer?.() }}
+            >
+              Salir sin guardar
+            </Button>
+            <AlertDialogCancel>Seguir editando</AlertDialogCancel>
+            {editingProperty && (
+              <Button onClick={() => { setSalida(null); (document.getElementById('form-propiedad') as HTMLFormElement | null)?.requestSubmit() }}>
+                Guardar cambios
+              </Button>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* Admin Header */}
       <header className="sticky top-0 z-50 bg-noche text-white">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+            <Link href="/" onClick={irAlSitio} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
               <img src="/marca/mipropiedad-horizontal-blanco.svg" alt={BRAND.name} className="h-4 sm:h-5 w-auto" />
               <span className="hidden sm:inline text-[10px] text-luz font-semibold ml-1">Admin</span>
             </Link>
@@ -307,7 +366,7 @@ export default function AdminPage() {
                 <span className="sm:hidden">Nuevo</span>
               </Button>
             )}
-            <Link href="/">
+            <Link href="/" onClick={irAlSitio}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -323,7 +382,7 @@ export default function AdminPage() {
               className="text-gray-400 hover:text-red-400 h-8 text-xs shrink-0"
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
-              onClick={handleLogout}
+              onClick={() => intentarSalir(handleLogout)}
             >
               <Lock className="w-3.5 h-3.5" />
             </Button>
@@ -338,18 +397,16 @@ export default function AdminPage() {
               {!editingProperty && !formCompleto ? (
                 <CargaFacil
                   onSubmit={guardarPropiedad}
-                  onCancel={() => setShowForm(false)}
-                  onCompleto={() => setFormCompleto(true)}
+                  onCancel={() => intentarSalir(cerrarFormulario)}
+                  onCompleto={() => intentarSalir(() => setFormCompleto(true))}
+                  onCambios={setSinGuardar}
                 />
               ) : (
               <PropertyForm
                 property={editingProperty}
                 onSubmit={guardarPropiedad}
-                onCancel={() => {
-                  setShowForm(false)
-                  setEditingProperty(null)
-                  setFormCompleto(false)
-                }}
+                onCancel={() => intentarSalir(cerrarFormulario)}
+                onCambios={setSinGuardar}
               />
               )}
             </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2, MapPin, Check, ArrowLeft, ArrowRight } from 'lucide-react'
 import { PhotoUploader } from './photo-uploader'
 import { CENTRO_DISTRITO, DISTRITOS_ICA, provinciaDe } from '@/lib/ica-geo'
@@ -35,9 +35,11 @@ interface Props {
   onSubmit: (data: Record<string, unknown>) => Promise<true | string>
   onCancel: () => void
   onCompleto: () => void
+  // Avisa al panel si ya hay algo cargado
+  onCambios: (hay: boolean) => void
 }
 
-export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
+export function CargaFacil({ onSubmit, onCancel, onCompleto, onCambios }: Props) {
   const [paso, setPaso] = useState(0)
   const [fotos, setFotos] = useState<string[]>([])
   const [subiendo, setSubiendo] = useState(false)
@@ -60,6 +62,14 @@ export function CargaFacil({ onSubmit, onCancel, onCompleto }: Props) {
   const [descripcion, setDescripcion] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
+
+  const sinGuardar = subiendo || fotos.length > 0 || !!gps || titulo !== null || operacion !== 'venta' ||
+    [tipo, distrito, direccion, linkMapa, area, precio, dorm, banos, papeles, descripcion].some(Boolean) ||
+    JSON.stringify(extra) !== JSON.stringify(EXTRA_VACIO)
+  useEffect(() => {
+    onCambios(sinGuardar)
+    return () => onCambios(false)
+  }, [sinGuardar, onCambios])
 
   const conCuartos = tipo === 'casa' || tipo === 'departamento'
   const tituloAuto = `${nombreTipo(tipo)}${operacion === 'alquiler' ? ' en alquiler' : ''}${area ? ` de ${area} m²` : ''}${distrito ? ` en ${distrito}` : ''}`
