@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LinkMaps } from './link-maps'
 import type { Property } from '@/stores/property-store'
 import { DISTRITOS_ICA, provinciaDe } from '@/lib/ica-geo'
@@ -31,6 +31,8 @@ interface PropertyFormProps {
   property?: Property | null
   onSubmit: (data: Record<string, unknown>) => Promise<true | string>
   onCancel: () => void
+  // Avisa al panel si hay cambios sin guardar
+  onCambios: (hay: boolean) => void
 }
 
 // Servicios: las mismas respuestas de la carga fácil y otras más precisas. Vacío = sin dato (no se muestra en la web)
@@ -157,7 +159,7 @@ function parsePropertyToForm(property?: Property | null): Record<string, string>
   }
 }
 
-export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps) {
+export function PropertyForm({ property, onSubmit, onCancel, onCambios }: PropertyFormProps) {
   const [form, setForm] = useState(() => parsePropertyToForm(property))
   // La primera foto es la portada
   const [fotos, setFotos] = useState<string[]>(() =>
@@ -167,6 +169,12 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const isEditing = !!property
+  const [inicial] = useState(() => JSON.stringify([form, fotos]))
+  const sinGuardar = subiendo || JSON.stringify([form, fotos]) !== inicial
+  useEffect(() => {
+    onCambios(sinGuardar)
+    return () => onCambios(false)
+  }, [sinGuardar, onCambios])
 
   const updateField = (key: string, value: string) =>
     setForm((prev) => ({
@@ -237,15 +245,15 @@ export function PropertyForm({ property, onSubmit, onCancel }: PropertyFormProps
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form id="form-propiedad" onSubmit={handleSubmit} className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-gray-900">
             {isEditing ? 'Editar Propiedad' : 'Nueva Propiedad'}
           </h2>
-          <p className="text-xs text-gray-500">
-            {isEditing ? 'Modifica los campos deseados' : 'Completa los datos de la nueva propiedad'}
+          <p className={`text-xs ${sinGuardar ? 'font-semibold text-amber-700' : 'text-gray-500'}`} role="status">
+            {sinGuardar ? 'Tienes cambios sin guardar' : isEditing ? 'Modifica los campos deseados' : 'Completa los datos de la nueva propiedad'}
           </p>
         </div>
         <div className="flex gap-2">
