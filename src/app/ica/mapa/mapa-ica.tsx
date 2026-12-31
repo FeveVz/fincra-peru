@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { GeoJSONSource, LngLatBounds, Map as MLMap, Marker } from 'maplibre-gl'
+import type { GeoJSONSource, LngLatBounds, Map as MLMap, Marker, SymbolLayerSpecification } from 'maplibre-gl'
 import { Construction, Layers, Loader2, Search, SearchCheck, X } from 'lucide-react'
 import { CENTRO_DISTRITO, CENTRO_ICA } from '@/lib/ica-geo'
 import { km, type Punto } from '@/lib/distancias'
@@ -11,9 +11,9 @@ import { cumple, escribirFiltros, type Filtros } from '@/lib/filtros'
 import type { TipoLugar } from '@/lib/capas-osm'
 import type { Obra } from '@/content/obras-ica'
 import { BotonAlerta, type Criterios } from '@/components/site/boton-alerta'
-import { CAPAS, CAPAS_LUGAR, capa, imagenCapa, type Capa } from './capas'
+import { CAPAS, CAPAS_LUGAR, capa, imagenCapa, type Capa, type CapaLugar } from './capas'
 import { loMasCercano } from './cerca'
-import { PanelBuscar, PanelCapas, PanelObras, PanelPropiedad, detalleObra } from './paneles'
+import { PanelBuscar, PanelCapas, PanelObras, PanelPropiedad, detalleObra, listaLugares, MAXIMO_LISTA, precio, type Tocado } from './paneles'
 import { MINIMO_M2, tramoM2, TRAMOS_M2 } from './precio-m2'
 
 export type PuntoPropiedad = {
@@ -52,7 +52,12 @@ const ESPERA_MS = 10000
 const RADIO_MAXIMO_KM = 25
 
 const VACIO: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+// Nombres escritos junto a cada punto: los lugares grandes desde lejos, los demás al acercarse. Donde no entran, MapLibre los omite
+const NOMBRES_DESDE: Record<CapaLugar | 'obras', number> = { centro_comercial: 12, universidad: 12.5, turismo: 11, obras: 11, salud: 13, comercio: 14, colegio: 14.5 }
+const NOMBRE: SymbolLayerSpecification['layout'] = {
+  'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 15, 13], 'text-max-width': 9, 'text-padding': 1,
+  'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.4, 'text-justify': 'auto',
+}
 const enZona = ([x, y]: Punto, z: Zona) => x >= z.o && x <= z.e && y >= z.s && y <= z.n
 const aZona = (b: LngLatBounds): Zona => ({ o: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth() })
 
@@ -161,43 +166,96 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
         if (!vivo) return
         m.addSource('carreteras', { type: 'geojson', data: VACIO })
         m.addLayer({ id: 'carreteras', type: 'line', source: 'carreteras', paint: { 'line-color': '#0E1A3D', 'line-opacity': 0.45, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.2, 14, 4] } })
-        for (const c of conIcono) {
-          m.addSource(c, { type: 'geojson', data: VACIO })
-          m.addLayer({ id: c, type: 'symbol', source: c, layout: { 'icon-image': `punto-${c}`, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': c === 'obras' ? ['interpolate', ['linear'], ['zoom'], 8, 0.8, 14, 1.2] : ['interpolate', ['linear'], ['zoom'], 8, 0.4, 11, 0.6, 14, 1] } })
+        // El mapa de respaldo no trae letras: ahí los nombres salen solo al tocar
+        const letras = !!m.getStyle().glyphs
+        for (const c of conIcono) m.addSource(c, { type: 'geojson', data: VACIO })
+        // Los nombres van debajo de todos los íconos: así se acomodan esquivándolos
+        if (letras) for (const c of conIcono) {
+          m.addLayer({
+            id: `nombre-${c}`, type: 'symbol', source: c, minzoom: NOMBRES_DESDE[c],
+            layout: { ...NOMBRE, 'text-field': ['get', 'nombre'] },
+            paint: { 'text-color': capa(c).color, 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
+          })
         }
+        for (const c of conIcono) {
+          m.addLayer({
+            id: c, type: 'symbol', source: c,
+            layout: {
+              'icon-image': `punto-${c}`, 'icon-allow-overlap': true, 'icon-padding': 0,
+              'icon-size': c === 'obras' ? ['interpolate', ['linear'], ['zoom'], 8, 0.8, 14, 1.2] : ['interpolate', ['linear'], ['zoom'], 8, 0.45, 11, 0.7, 14, 1.1],
+            },
+          })
+        }
+        // Ciudades y pueblos primero: sus nombres ubican a la persona y no deben perderse entre los puntos
+        for (const l of m.getStyle().layers) if (l.type === 'symbol' && l['source-layer'] === 'place' && /city|town|village/.test(l.id)) m.moveLayer(l.id)
         // Líneas punteadas hacia lo que hay cerca de la propiedad elegida
         m.addSource('cerca', { type: 'geojson', data: VACIO })
         m.addLayer({ id: 'cerca', type: 'line', source: 'cerca', paint: { 'line-color': '#1D3A9E', 'line-width': 2, 'line-dasharray': [2, 2] } })
         m.addSource('propiedades', { type: 'geojson', data: VACIO })
         m.addLayer({ id: 'propiedades', type: 'circle', source: 'propiedades', paint: { 'circle-color': ['match', ['get', 'estado'], 'vendida', '#9AA3B5', '#1D3A9E'], 'circle-radius': 11, 'circle-stroke-color': '#FFC861', 'circle-stroke-width': 3 } })
+        if (letras) m.addLayer({ id: 'propiedades-precio', type: 'symbol', source: 'propiedades', layout: { ...NOMBRE, 'text-field': ['get', 'precio'], 'text-size': 14, 'text-radial-offset': 1.2, 'text-allow-overlap': true }, paint: { 'text-color': '#1D3A9E', 'text-halo-color': '#fff', 'text-halo-width': 2 } })
 
-        // Al tocar: gana la propiedad, después la obra y al final los lugares
-        const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '280px', offset: 12 })
-        const orden: Capa[] = ['propiedades', 'obras', ...[...CAPAS_LUGAR].reverse(), 'carreteras']
+        // Lo que hay alrededor de donde se tocó, de lo más cercano a lo más lejano. No hace falta acertarle al punto
+        const alrededor = ({ x, y }: { x: number; y: number }, r: number): Tocado[] => {
+          const vistos = new Set<string>()
+          // Tocar el nombre escrito vale igual que tocar su punto
+          const nombre = letras ? m.queryRenderedFeatures([x, y], { layers: conIcono.map((c) => `nombre-${c}`) }).slice(0, 1) : []
+          const encima = nombre.length ? m.queryRenderedFeatures([x, y], { layers: ['propiedades', ...conIcono] }) : []
+          return (nombre.length && !encima.length ? nombre : m.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: ['propiedades', ...conIcono] }))
+            .map((f) => {
+              const id = f.layer.id.replace('nombre-', '') as Tocado['capa']
+              const punto = (f.geometry as GeoJSON.Point).coordinates as Punto
+              const q = m.project(punto)
+              return { capa: id, id: String(f.properties.id ?? f.properties.slug ?? ''), nombre: String(f.properties.nombre || capa(id).t), punto, d: Math.hypot(q.x - x, q.y - y) }
+            })
+            .sort((a, b) => a.d - b.d)
+            .filter((t) => { const k = `${t.capa} ${t.nombre}`; return !vistos.has(k) && vistos.add(k) })
+        }
+        const abrir = (t: Tocado) => {
+          const o = t.capa === 'obras' && obras.find((x) => x.id === t.id)
+          const p = t.capa === 'propiedades' && propiedades.find((x) => x.slug === t.id)
+          if (p) { elegir(p); popup.remove(); return }
+          popup.setLngLat(t.punto)
+          if (o) popup.setHTML(detalleObra(o)); else popup.setDOMContent(listaLugares([t], abrir))
+          popup.addTo(m)
+        }
+        // Se cierra a mano al tocar: con closeOnClick, tocar otro lugar cerraba la ventana nueva junto con la anterior
+        const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, maxWidth: '290px', offset: 14 })
+        const aviso = new maplibregl.Popup({ closeButton: false, closeOnClick: false, maxWidth: '260px', offset: 14, className: 'pointer-events-none' })
+        const dedo = window.matchMedia('(pointer: coarse)').matches
         m.on('click', (e) => {
-          const { x, y } = e.point
-          const f = m.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: orden.filter((c) => m.getLayer(c)) })
-            .sort((a, b) => orden.indexOf(a.layer.id as Capa) - orden.indexOf(b.layer.id as Capa))[0]
-          if (!f) return
-          const id = f.layer.id as Capa
-          if (id === 'propiedades') {
-            popup.remove()
-            const p = propiedades.find((x) => x.slug === f.properties.slug)
-            if (p) elegir(p)
+          aviso.remove()
+          popup.remove()
+          const cerca = alrededor(e.point, dedo ? 24 : 14)
+          // Una propiedad tocada de lleno gana siempre; si hay varios lugares pegados, se listan todos
+          const propiedad = cerca.find((t) => t.capa === 'propiedades' && t.d <= 16)
+          if (propiedad || cerca.length === 1) { abrir(propiedad ?? cerca[0]); return }
+          // Un montón de puntos juntos: en vez de una lista larga, el mapa se acerca hasta separarlos
+          if (cerca.length > MAXIMO_LISTA && m.getZoom() < 16) {
+            m.flyTo({ center: e.lngLat, zoom: Math.min(16, m.getZoom() + 2) })
             return
           }
-          const donde = f.geometry.type === 'Point' ? (f.geometry.coordinates as Punto) : e.lngLat
-          if (id === 'obras') {
-            const o = obras.find((x) => x.id === f.properties.id)
-            if (o) popup.setLngLat(donde).setHTML(detalleObra(o)).addTo(m)
-            return
-          }
-          if (!f.properties.nombre) return
-          popup.setLngLat(donde).setHTML(`<div style="font-family:inherit;color:#0E1A3D"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#5B6478">${capa(id).t}</div><b style="font-size:14px">${esc(String(f.properties.nombre))}</b><div style="font-size:11px;color:#5B6478;margin-top:4px">Fuente: OpenStreetMap</div></div>`).addTo(m)
+          if (cerca.length) { popup.setLngLat(cerca[0].punto).setDOMContent(listaLugares(cerca, abrir)).addTo(m); return }
+          const via = m.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['carreteras'] }).find((f) => f.properties.nombre)
+          if (via) popup.setLngLat(e.lngLat).setDOMContent(listaLugares([{ capa: 'carreteras', id: '', nombre: String(via.properties.nombre), punto: [e.lngLat.lng, e.lngLat.lat], d: 0 }], abrir)).addTo(m)
         })
-        for (const c of orden) {
-          m.on('mouseenter', c, () => (m.getCanvas().style.cursor = 'pointer'))
-          m.on('mouseleave', c, () => (m.getCanvas().style.cursor = ''))
+        // En computadora el nombre sale al pasar el mouse, sin hacer clic
+        if (!dedo) {
+          let ultimo = ''
+          const quitar = () => { ultimo = ''; aviso.remove(); m.getCanvas().style.cursor = '' }
+          m.on('mousemove', (e) => {
+            if (e.originalEvent.buttons) return
+            const cerca = alrededor(e.point, 12)
+            if (!cerca.length) { if (ultimo) quitar(); return }
+            const clave = cerca.map((t) => t.capa + t.nombre).join()
+            if (clave === ultimo) return
+            ultimo = clave
+            m.getCanvas().style.cursor = 'pointer'
+            if (popup.isOpen()) { aviso.remove(); if (popup.getLngLat().toArray().join() === cerca[0].punto.join()) return }
+            aviso.setLngLat(cerca[0].punto).setDOMContent(listaLugares(cerca, null)).addTo(m)
+          })
+          m.on('mouseout', quitar)
+          m.on('movestart', quitar)
         }
         setBase('listo')
       })
@@ -218,13 +276,13 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
 
   useEffect(() => {
     if (base !== 'listo') return
-    datos('obras', { type: 'FeatureCollection', features: obras.filter((o) => o.coord).map((o) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: o.coord! }, properties: { id: o.id } })) })
+    datos('obras', { type: 'FeatureCollection', features: obras.filter((o) => o.coord).map((o) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: o.coord! }, properties: { id: o.id, nombre: o.nombre } })) })
   }, [base, obras, datos])
 
   // Propiedades: solo las que cumplen los filtros (y la zona, si eligió una)
   useEffect(() => {
     if (base !== 'listo') return
-    datos('propiedades', { type: 'FeatureCollection', features: resultados.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p.coord }, properties: { slug: p.slug, estado: p.estado } })) })
+    datos('propiedades', { type: 'FeatureCollection', features: resultados.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p.coord }, properties: { slug: p.slug, estado: p.estado, nombre: p.titulo, precio: precio(p) } })) })
   }, [base, resultados, datos])
 
   // Líneas a lo más cercano
@@ -238,7 +296,8 @@ export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { pro
   useEffect(() => {
     const m = mapa.current
     if (base !== 'listo' || !m) return
-    for (const { id } of CAPAS) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', visibles[id] ? 'visible' : 'none')
+    for (const { id } of CAPAS) for (const l of [id, `nombre-${id}`]) if (m.getLayer(l)) m.setLayoutProperty(l, 'visibility', visibles[id] ? 'visible' : 'none')
+    if (m.getLayer('propiedades-precio')) m.setLayoutProperty('propiedades-precio', 'visibility', visibles.propiedades ? 'visible' : 'none')
   }, [visibles, base])
 
   // Precio por m²: color solo donde hay suficientes publicaciones; en gris, las que no llegan

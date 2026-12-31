@@ -6,13 +6,13 @@ import { textoKm } from '@/lib/distancias'
 import type { Filtros } from '@/lib/filtros'
 import { fechaCorta, getEstadoComercial, getPropertyTypeLabel } from '@/lib/property-utils'
 import { TIPOS_ZONA } from '@/lib/zonas'
-import { CAPAS, type Capa } from './capas'
+import { CAPAS, capa, type Capa } from './capas'
 import type { Cercano } from './cerca'
 import type { PrecioZona, PuntoPropiedad } from './mapa-ica'
 import { MINIMO_M2, TRAMOS_M2 } from './precio-m2'
 
 const soles = (n: number) => `S/ ${Number(n).toLocaleString('es-PE')}`
-const precio = (p: PuntoPropiedad) => soles(p.price) + (p.operationType === 'alquiler' ? ' al mes' : '')
+export const precio = (p: PuntoPropiedad) => soles(p.price) + (p.operationType === 'alquiler' ? ' al mes' : '')
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 const Titulo = ({ children }: { children: React.ReactNode }) => <h2 className="text-lg font-bold text-noche leading-tight pr-9">{children}</h2>
@@ -114,7 +114,7 @@ export function PanelCapas({ visibles, onAlternar, conteo, cargando, fuente, onR
   return (
     <div>
       <Titulo>¿Qué quieres ver?</Titulo>
-      <p className="text-xs text-gray-600 mt-1">Toca una capa para encenderla o apagarla.</p>
+      <p className="text-xs text-gray-600 mt-1">Toca una capa para encenderla o apagarla. Acerca el mapa y salen los nombres.</p>
       <div className="mt-3 grid grid-cols-2 md:grid-cols-1 gap-1.5">
         {CAPAS.filter((c) => c.id !== 'obras' || hayObras).map(({ id, t, color, I }) => (
           <BotonCapa key={id} t={t} fondo={color} icono={<I className="w-3.5 h-3.5" />} activa={visibles[id]} onClick={() => onAlternar(id)}
@@ -210,6 +210,30 @@ export function PanelObras({ obras, onVer }: { obras: Obra[]; onVer: (o: Obra) =
       </ul>
     </div>
   )
+}
+
+export type Tocado = { capa: Capa; id: string; nombre: string; punto: [number, number]; d: number }
+export const MAXIMO_LISTA = 6
+
+// Lo que hay en el punto tocado. Con «abrir», las obras y propiedades de la lista llevan a su detalle
+export function listaLugares(lugares: Tocado[], abrir: ((t: Tocado) => void) | null) {
+  const caja = document.createElement('div')
+  caja.style.cssText = 'font-family:inherit;color:#0E1A3D;line-height:1.3;display:grid;gap:8px;padding-right:10px'
+  for (const t of lugares.slice(0, MAXIMO_LISTA)) {
+    const conDetalle = abrir && lugares.length > 1 && (t.capa === 'obras' || t.capa === 'propiedades')
+    const fila = document.createElement(conDetalle ? 'button' : 'div')
+    fila.style.cssText = 'display:block;text-align:left'
+    fila.innerHTML = `<span style="display:block;font-size:11px;font-weight:700;color:${capa(t.capa).color}">${capa(t.capa).t}</span><b style="display:block;font-size:14px">${esc(t.nombre)}</b>${conDetalle ? '<span style="font-size:12px;font-weight:700;color:#1D3A9E">Ver detalle</span>' : ''}`
+    if (conDetalle) fila.addEventListener('click', () => abrir(t))
+    caja.append(fila)
+  }
+  if (lugares.length > MAXIMO_LISTA) {
+    const mas = document.createElement('div')
+    mas.style.cssText = 'font-size:12px;color:#5B6478'
+    mas.textContent = `y ${lugares.length - MAXIMO_LISTA} más. Acerca el mapa para verlos por separado.`
+    caja.append(mas)
+  }
+  return caja
 }
 
 // La misma obra, en la ventana que se abre al tocar su punto

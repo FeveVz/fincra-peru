@@ -73,3 +73,7 @@
     repeating-linear-gradient(0deg, transparent 0 36px, #0E1A3D 36px 44px),
     linear-gradient(#16275a, #16275a);
 }
+
+/* Ventana del mapa: la «x» de MapLibre es muy chica para el dedo */
+.maplibregl-popup-close-button { width: 32px; height: 32px; font-size: 20px; line-height: 1; color: #5B6478; }
+.maplibregl-popup-content { border-radius: 12px; padding: 12px 26px 12px 14px; }
