@@ -28,6 +28,6 @@ export async function GET() {
     )
   } catch (error) {
     console.error('[mapa]', error instanceof Error ? error.message : error)
-    return NextResponse.json({ error: 'No se pudo leer OpenStreetMap', detalle: error instanceof Error ? error.message : '' }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ error: 'No se pudo leer OpenStreetMap' }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
   }
 }

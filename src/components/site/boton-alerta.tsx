@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { BellRing } from 'lucide-react'
 import { LeadDialog } from '@/components/lead/lead-dialog'
 
-export type Criterios = { operacion?: string; tipo?: string; distrito?: string; precioMax?: number | null; texto?: string }
+export type Criterios = { operacion?: string; tipo?: string; distrito?: string; precioMax?: number | null; texto?: string; zona?: ZonaMapa | null; legal?: string }
+// Zona elegida en el mapa: «cerca de Parcona», con su centro y radio
+export type ZonaMapa = { nombre: string; centro: [number, number]; radioKm: number }
 
 const TIPO: Record<string, string> = { terreno: 'terrenos', casa: 'casas', departamento: 'departamentos', local_comercial: 'locales' }
 
@@ -12,7 +14,7 @@ const TIPO: Record<string, string> = { terreno: 'terrenos', casa: 'casas', depar
 export function describirBusqueda(c: Criterios) {
   const que = c.tipo ? TIPO[c.tipo] ?? c.tipo : 'propiedades'
   const op = c.operacion === 'alquiler' ? ' en alquiler' : c.operacion === 'venta' ? ' en venta' : ''
-  const donde = c.distrito ? ` en ${c.distrito}` : ' en Ica'
+  const donde = c.zona ? ` cerca de ${c.zona.nombre} (${c.zona.radioKm} km a la redonda)` : c.distrito ? ` en ${c.distrito}` : ' en Ica'
   const precio = c.precioMax ? `, hasta S/ ${c.precioMax.toLocaleString('es-PE')}` : ''
   const texto = c.texto ? ` («${c.texto}»)` : ''
   return `${que}${op}${donde}${precio}${texto}`
@@ -27,6 +29,12 @@ export function BotonAlerta({ criterios, className, texto = 'Crear alerta' }: { 
   if (criterios.tipo) extra['Tipo'] = criterios.tipo
   if (criterios.distrito) extra['Distrito'] = criterios.distrito
   if (criterios.precioMax) extra['Precio máximo'] = String(criterios.precioMax)
+  if (criterios.legal) extra['Papeles'] = criterios.legal
+  if (criterios.zona) {
+    const [lon, lat] = criterios.zona.centro.map((n) => n.toFixed(5))
+    extra['Zona'] = `Cerca de ${criterios.zona.nombre}, ${criterios.zona.radioKm} km a la redonda`
+    extra['Zona en el mapa'] = `https://www.google.com/maps?q=${lat},${lon}`
+  }
   return (
     <>
       <button type="button" onClick={() => setAbierto(true)}

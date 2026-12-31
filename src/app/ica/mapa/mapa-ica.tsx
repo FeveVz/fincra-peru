@@ -1,30 +1,41 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl'
-import { GraduationCap, ShoppingBag, Route, Home, Layers, X, Loader2 } from 'lucide-react'
-import { CENTRO_ICA } from '@/lib/ica-geo'
+import type { GeoJSONSource, LngLatBounds, Map as MLMap, Marker } from 'maplibre-gl'
+import { Construction, Layers, Loader2, Search, SearchCheck, X } from 'lucide-react'
+import { CENTRO_DISTRITO, CENTRO_ICA } from '@/lib/ica-geo'
+import { km, type Punto } from '@/lib/distancias'
+import { cumple, escribirFiltros, type Filtros } from '@/lib/filtros'
+import type { TipoLugar } from '@/lib/capas-osm'
+import type { Obra } from '@/content/obras-ica'
+import { BotonAlerta, type Criterios } from '@/components/site/boton-alerta'
+import { CAPAS, CAPAS_LUGAR, capa, imagenCapa, type Capa } from './capas'
+import { loMasCercano } from './cerca'
+import { PanelBuscar, PanelCapas, PanelObras, PanelPropiedad, detalleObra } from './paneles'
+import { MINIMO_M2, tramoM2, TRAMOS_M2 } from './precio-m2'
 
 export type PuntoPropiedad = {
   slug: string
   titulo: string
-  precio: number
-  distrito: string
+  price: number
+  district: string
+  propertyType: string
+  operationType: string
+  statusLegal: string
+  areaTotal: number
   foto: string
   estado: string
   aproximada: boolean
-  coord: [number, number]
+  coord: Punto
+  // Punto desde donde se miden las distancias (el centro del distrito si no hay ubicación exacta)
+  referencia: Punto
 }
-
-type Capa = 'propiedades' | 'universidades' | 'comercio' | 'carreteras'
-const CAPAS: { id: Capa; t: string; color: string; I: typeof Home }[] = [
-  { id: 'propiedades', t: 'Propiedades', color: '#1D3A9E', I: Home },
-  { id: 'universidades', t: 'Universidades e institutos', color: '#1F9D61', I: GraduationCap },
-  { id: 'comercio', t: 'Comercio', color: '#C2410C', I: ShoppingBag },
-  { id: 'carreteras', t: 'Carreteras', color: '#0E1A3D', I: Route },
-]
+export type PrecioZona = { tipo: string; distrito: string; coord: Punto; n: number; prom: number }
+export type Capas = { fuente: string; fecha: string; lugares: Record<TipoLugar, GeoJSON.FeatureCollection>; carreteras: GeoJSON.FeatureCollection }
+export type Zona = { o: number; s: number; e: number; n: number }
+type Panel = 'buscar' | 'capas' | 'obras' | 'propiedad' | null
 
 // Mapa base libre (OpenFreeMap, datos de OpenStreetMap)
 const ESTILO = 'https://tiles.openfreemap.org/styles/positron'
@@ -37,36 +48,67 @@ const RESPALDO = {
 // El «worker» del mapa se sirve desde nuestro dominio (lo copia scripts/copiar-worker-mapa.mjs)
 const WORKER = '/maplibre/maplibre-gl-worker.js'
 const ESPERA_MS = 10000
+// Con el mapa más alejado que esto, «aquí» ya es todo Ica
+const RADIO_MAXIMO_KM = 25
 
-type Capas = { fuente: string; fecha: string; universidades: GeoJSON.FeatureCollection; comercio: GeoJSON.FeatureCollection; carreteras: GeoJSON.FeatureCollection }
-
-const soles = (n: number) => `S/ ${Number(n).toLocaleString('es-PE')}`
+const VACIO: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+const enZona = ([x, y]: Punto, z: Zona) => x >= z.o && x <= z.e && y >= z.s && y <= z.n
+const aZona = (b: LngLatBounds): Zona => ({ o: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth() })
 
-export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
+// La zona a la vista en palabras: «cerca de Parcona, 2 km a la redonda»
+function describirZona(z: Zona): Criterios['zona'] {
+  const centro: Punto = [(z.o + z.e) / 2, (z.s + z.n) / 2]
+  const radio = Math.min(km([z.o, centro[1]], [z.e, centro[1]]), km([centro[0], z.s], [centro[0], z.n])) / 2
+  if (radio > RADIO_MAXIMO_KM) return null
+  // Si dos distritos quedan casi a la misma distancia se nombran los dos: el límite exacto no lo tenemos
+  const [a, b] = Object.entries(CENTRO_DISTRITO).map(([d, c]) => ({ d, km: km(centro, c) })).sort((x, y) => x.km - y.km)
+  const nombre = b.km < a.km * 1.5 ? `${a.d} y ${b.d}` : a.d
+  return { nombre, centro, radioKm: Math.max(1, Math.round(radio)) }
+}
+
+export function MapaIca({ propiedades, obras, precios, filtrosIniciales }: { propiedades: PuntoPropiedad[]; obras: Obra[]; precios: PrecioZona[]; filtrosIniciales: Filtros }) {
   const caja = useRef<HTMLDivElement>(null)
   const mapa = useRef<MLMap | null>(null)
-  const [visibles, setVisibles] = useState<Record<Capa, boolean>>({ propiedades: true, universidades: true, comercio: true, carreteras: true })
-  const [conteo, setConteo] = useState<Record<Capa, number | null>>({ propiedades: propiedades.length, universidades: null, comercio: null, carreteras: null })
-  const [fuente, setFuente] = useState('')
+  const volando = useRef(false)
+  const lib = useRef<typeof import('maplibre-gl') | null>(null)
+  const [visibles, setVisibles] = useState(() => Object.fromEntries(CAPAS.map((c) => [c.id, c.inicial])) as Record<Capa, boolean>)
+  const [capas, setCapas] = useState<Capas | null>(null)
   const [cargando, setCargando] = useState(true)
-  const [panel, setPanel] = useState(true)
+  const [panel, setPanel] = useState<Panel>(null)
   const [base, setBase] = useState<'cargando' | 'listo' | 'fallo'>('cargando')
   const [intento, setIntento] = useState(0)
   const [sinCalles, setSinCalles] = useState(false)
+  const [filtros, setFiltros] = useState(filtrosIniciales)
+  const [zona, setZona] = useState<Zona | null>(null) // la que eligió con «Buscar en esta zona»
+  const [vista, setVista] = useState<Zona | null>(null) // la que se ve ahora
+  const [movido, setMovido] = useState(false)
+  const [elegida, setElegida] = useState<PuntoPropiedad | null>(null)
+  const [m2, setM2] = useState(false)
+  const [tipoM2, setTipoM2] = useState('terreno')
+
+  const filtradas = useMemo(() => propiedades.filter((p) => cumple(p, filtros)), [propiedades, filtros])
+  const resultados = useMemo(() => (zona ? filtradas.filter((p) => enZona(p.coord, zona)) : filtradas), [filtradas, zona])
+  const cercanos = useMemo(() => (elegida && capas ? loMasCercano(elegida.referencia, capas) : null), [elegida, capas])
+  const preciosTipo = useMemo(() => precios.filter((p) => p.tipo === tipoM2), [precios, tipoM2])
+
+  // En computadora el panel arranca abierto; en celular primero se ve el mapa
+  useEffect(() => { if (window.matchMedia('(min-width: 768px)').matches) setPanel('capas') }, []) // eslint-disable-line react-hooks/set-state-in-effect
 
   // Capas de OpenStreetMap: se piden aparte del mapa base, para que un fallo no bloquee al otro
-  const capas = useRef<Promise<Capas | null> | null>(null)
-  useEffect(() => {
-    capas.current = fetch('/api/mapa/capas')
-      .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error); return d as Capas })
-      .then((d) => {
-        setConteo((x) => ({ ...x, universidades: d.universidades.features.length, comercio: d.comercio.features.length, carreteras: d.carreteras.features.length }))
-        setFuente(`${d.fuente} · actualizado ${d.fecha}`)
-        return d
-      })
-      .catch(() => { setFuente('No se pudieron cargar universidades, comercio y carreteras. Vuelve a intentar en un momento.'); return null })
+  const pedirCapas = useCallback(() => {
+    fetch('/api/mapa/capas')
+      .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error); setCapas(d as Capas) })
+      .catch(() => setCapas(null))
       .finally(() => setCargando(false))
+  }, [])
+  useEffect(() => pedirCapas(), [pedirCapas])
+
+  const elegir = useCallback((p: PuntoPropiedad) => {
+    setElegida(p)
+    setPanel('propiedad')
+    volando.current = true
+    mapa.current?.flyTo({ center: p.coord, zoom: Math.max(mapa.current.getZoom(), 13), offset: window.innerWidth < 768 ? [0, -130] : [0, 0] })
   }, [])
 
   useEffect(() => {
@@ -76,10 +118,21 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
       const mod = await import('maplibre-gl')
       const maplibregl = ((mod as unknown as { default?: typeof mod }).default ?? mod) as typeof mod
       if (!vivo || !caja.current) return
+      lib.current = maplibregl
       maplibregl.setWorkerUrl(new URL(WORKER, location.origin).href)
       const m = new maplibregl.Map({ container: caja.current, style: ESTILO, center: CENTRO_ICA, zoom: 11.2, attributionControl: { compact: true } })
       mapa.current = m
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+      setVista(aZona(m.getBounds()))
+      const lugar = () => `${m.getCenter().toArray().map((n) => n.toFixed(5))} ${m.getZoom().toFixed(2)}`
+      let antes = lugar()
+      m.on('moveend', () => {
+        setVista(aZona(m.getBounds()))
+        // Solo si lo movió la persona: no cuando el mapa vuela a una propiedad ni cuando cambia de tamaño
+        if (!volando.current && lugar() !== antes) setMovido(true)
+        volando.current = false
+        antes = lugar()
+      })
 
       // Si OpenFreeMap no responde, se pasa al respaldo; si tampoco, se avisa
       let respaldo = false
@@ -103,57 +156,83 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
         clearTimeout(reloj)
         // El estilo muestra el nombre de las calles chicas recién desde el acercamiento 15; los datos lo traen desde el 14
         if (m.getLayer('highway-name-minor')) m.setLayerZoomRange('highway-name-minor', 14, 24)
-        const vacio = { type: 'FeatureCollection' as const, features: [] }
-        m.addSource('carreteras', { type: 'geojson', data: vacio })
-        m.addLayer({ id: 'carreteras', type: 'line', source: 'carreteras', paint: { 'line-color': '#0E1A3D', 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.5, 14, 5] } })
-        for (const c of ['comercio', 'universidades'] as const) {
-          const color = CAPAS.find((x) => x.id === c)!.color
-          m.addSource(c, { type: 'geojson', data: vacio })
-          m.addLayer({ id: c, type: 'circle', source: c, paint: { 'circle-color': color, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 8], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } })
+        const conIcono = [...CAPAS_LUGAR, 'obras' as const]
+        await Promise.all(conIcono.map(async (c) => m.addImage(`punto-${c}`, await imagenCapa(c), { pixelRatio: 2 })))
+        if (!vivo) return
+        m.addSource('carreteras', { type: 'geojson', data: VACIO })
+        m.addLayer({ id: 'carreteras', type: 'line', source: 'carreteras', paint: { 'line-color': '#0E1A3D', 'line-opacity': 0.45, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.2, 14, 4] } })
+        for (const c of conIcono) {
+          m.addSource(c, { type: 'geojson', data: VACIO })
+          m.addLayer({ id: c, type: 'symbol', source: c, layout: { 'icon-image': `punto-${c}`, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': c === 'obras' ? ['interpolate', ['linear'], ['zoom'], 8, 0.8, 14, 1.2] : ['interpolate', ['linear'], ['zoom'], 8, 0.4, 11, 0.6, 14, 1] } })
         }
-        m.addSource('propiedades', {
-          type: 'geojson',
-          data: {
-            type: 'FeatureCollection',
-            features: propiedades.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p.coord }, properties: { ...p, coord: undefined } })),
-          },
-        })
+        // Líneas punteadas hacia lo que hay cerca de la propiedad elegida
+        m.addSource('cerca', { type: 'geojson', data: VACIO })
+        m.addLayer({ id: 'cerca', type: 'line', source: 'cerca', paint: { 'line-color': '#1D3A9E', 'line-width': 2, 'line-dasharray': [2, 2] } })
+        m.addSource('propiedades', { type: 'geojson', data: VACIO })
         m.addLayer({ id: 'propiedades', type: 'circle', source: 'propiedades', paint: { 'circle-color': ['match', ['get', 'estado'], 'vendida', '#9AA3B5', '#1D3A9E'], 'circle-radius': 11, 'circle-stroke-color': '#FFC861', 'circle-stroke-width': 3 } })
 
-        // Ventanas al tocar un punto
-        const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px', offset: 12 })
-        m.on('click', 'propiedades', (e) => {
-          const p = e.features?.[0]?.properties as Record<string, string> | undefined
-          if (!p) return
-          popup.setLngLat(e.lngLat).setHTML(
-            `<a href="/propiedades/${esc(p.slug)}" style="display:block;color:#0E1A3D;text-decoration:none;font-family:inherit">` +
-            (p.foto ? `<img src="${esc(p.foto)}" alt="" style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:8px">` : '') +
-            `<b style="font-size:14px">${esc(p.titulo)}</b><div style="font-size:13px;margin-top:2px">${soles(Number(p.precio))} · ${esc(p.distrito)}</div>` +
-            (String(p.aproximada) === 'true' ? `<div style="font-size:11px;color:#5B6478;margin-top:4px">Ubicación aproximada (centro del distrito)</div>` : '') +
-            `<div style="font-size:13px;font-weight:700;color:#1D3A9E;margin-top:6px">Ver ficha →</div></a>`
-          ).addTo(m)
+        // Al tocar: gana la propiedad, después la obra y al final los lugares
+        const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '280px', offset: 12 })
+        const orden: Capa[] = ['propiedades', 'obras', ...[...CAPAS_LUGAR].reverse(), 'carreteras']
+        m.on('click', (e) => {
+          const { x, y } = e.point
+          const f = m.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: orden.filter((c) => m.getLayer(c)) })
+            .sort((a, b) => orden.indexOf(a.layer.id as Capa) - orden.indexOf(b.layer.id as Capa))[0]
+          if (!f) return
+          const id = f.layer.id as Capa
+          if (id === 'propiedades') {
+            popup.remove()
+            const p = propiedades.find((x) => x.slug === f.properties.slug)
+            if (p) elegir(p)
+            return
+          }
+          const donde = f.geometry.type === 'Point' ? (f.geometry.coordinates as Punto) : e.lngLat
+          if (id === 'obras') {
+            const o = obras.find((x) => x.id === f.properties.id)
+            if (o) popup.setLngLat(donde).setHTML(detalleObra(o)).addTo(m)
+            return
+          }
+          if (!f.properties.nombre) return
+          popup.setLngLat(donde).setHTML(`<div style="font-family:inherit;color:#0E1A3D"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#5B6478">${capa(id).t}</div><b style="font-size:14px">${esc(String(f.properties.nombre))}</b><div style="font-size:11px;color:#5B6478;margin-top:4px">Fuente: OpenStreetMap</div></div>`).addTo(m)
         })
-        for (const c of ['universidades', 'comercio', 'carreteras'] as const) {
-          m.on('click', c, (e) => {
-            const p = e.features?.[0]?.properties as Record<string, string> | undefined
-            if (!p?.nombre) return
-            const etiqueta = CAPAS.find((x) => x.id === c)!.t
-            popup.setLngLat(e.lngLat).setHTML(`<div style="font-family:inherit;color:#0E1A3D"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#5B6478">${etiqueta}</div><b style="font-size:14px">${esc(p.nombre)}</b><div style="font-size:11px;color:#5B6478;margin-top:4px">Fuente: OpenStreetMap</div></div>`).addTo(m)
-          })
+        for (const c of orden) {
+          m.on('mouseenter', c, () => (m.getCanvas().style.cursor = 'pointer'))
+          m.on('mouseleave', c, () => (m.getCanvas().style.cursor = ''))
         }
-        for (const c of CAPAS) {
-          m.on('mouseenter', c.id, () => (m.getCanvas().style.cursor = 'pointer'))
-          m.on('mouseleave', c.id, () => (m.getCanvas().style.cursor = ''))
-        }
-
         setBase('listo')
-        const d = await capas.current
-        if (!vivo) return
-        if (d) for (const c of ['universidades', 'comercio', 'carreteras'] as const) (m.getSource(c) as GeoJSONSource).setData(d[c])
       })
     })()
     return () => { vivo = false; clearTimeout(reloj); mapa.current?.remove(); mapa.current = null }
-  }, [propiedades, intento])
+  }, [propiedades, obras, elegir, intento])
+
+  const datos = useCallback((id: string, data: GeoJSON.FeatureCollection) => {
+    (mapa.current?.getSource(id) as GeoJSONSource | undefined)?.setData(data)
+  }, [])
+
+  // Lugares y carreteras
+  useEffect(() => {
+    if (base !== 'listo' || !capas) return
+    for (const c of CAPAS_LUGAR) datos(c, capas.lugares[c])
+    datos('carreteras', capas.carreteras)
+  }, [base, capas, datos])
+
+  useEffect(() => {
+    if (base !== 'listo') return
+    datos('obras', { type: 'FeatureCollection', features: obras.filter((o) => o.coord).map((o) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: o.coord! }, properties: { id: o.id } })) })
+  }, [base, obras, datos])
+
+  // Propiedades: solo las que cumplen los filtros (y la zona, si eligió una)
+  useEffect(() => {
+    if (base !== 'listo') return
+    datos('propiedades', { type: 'FeatureCollection', features: resultados.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p.coord }, properties: { slug: p.slug, estado: p.estado } })) })
+  }, [base, resultados, datos])
+
+  // Líneas a lo más cercano
+  useEffect(() => {
+    if (base !== 'listo') return
+    const ver = panel === 'propiedad' && elegida && cercanos
+    datos('cerca', ver ? { type: 'FeatureCollection', features: cercanos.map((c) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [elegida.coord, c.punto] }, properties: {} })) } : VACIO)
+  }, [base, panel, elegida, cercanos, datos])
 
   // Prende o apaga cada capa. También al terminar de cargar o al reintentar
   useEffect(() => {
@@ -162,15 +241,67 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
     for (const { id } of CAPAS) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', visibles[id] ? 'visible' : 'none')
   }, [visibles, base])
 
-  const reintentar = () => { setBase('cargando'); setSinCalles(false); setIntento((n) => n + 1) }
+  // Precio por m²: color solo donde hay suficientes publicaciones; en gris, las que no llegan
+  useEffect(() => {
+    const m = mapa.current
+    if (base !== 'listo' || !m || !lib.current || !m2) return
+    const conDato = preciosTipo.filter((p) => p.n >= MINIMO_M2).map((p) => p.prom)
+    const marcas: Marker[] = preciosTipo.map((p) => {
+      const t = tramoM2(p.prom, conDato)
+      const el = document.createElement('div')
+      const ok = p.n >= MINIMO_M2
+      el.className = 'rounded-full px-3 py-1.5 text-center font-bold shadow-lg border-2 border-white leading-tight pointer-events-none'
+      el.style.background = ok ? TRAMOS_M2[t].fondo : '#E5E7EB'
+      el.style.color = ok ? TRAMOS_M2[t].letra : '#5B6478'
+      const [a, b] = [document.createElement('div'), document.createElement('div')]
+      a.style.fontSize = '11px'; b.style.fontSize = ok ? '14px' : '11px'
+      a.textContent = p.distrito
+      b.textContent = ok ? `S/ ${p.prom.toLocaleString('es-PE')}/m²` : `faltan datos (${p.n} de ${MINIMO_M2})`
+      el.append(a, b)
+      return new lib.current!.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(p.coord).addTo(m)
+    })
+    return () => marcas.forEach((x) => x.remove())
+  }, [base, m2, preciosTipo])
 
-  const alternar = (c: Capa) => {
-    const v = !visibles[c]
-    setVisibles((x) => ({ ...x, [c]: v }))
+  const reintentar = () => { setBase('cargando'); setSinCalles(false); setIntento((n) => n + 1) }
+  const buscarAqui = () => {
+    if (!vista) return
+    setZona(vista); setMovido(false); setPanel('buscar')
+  }
+  const verObra = (o: Obra) => {
+    if (!o.coord) return
+    setVisibles((v) => ({ ...v, obras: true }))
+    if (window.innerWidth < 768) setPanel(null)
+    volando.current = true
+    mapa.current?.flyTo({ center: o.coord, zoom: 12.5 })
   }
 
+  // «Aquí» es lo que se ve en el mapa; en el panel de búsqueda, la zona que eligió
+  const criterios = (z: Zona | null): Criterios => ({
+    operacion: filtros.operacion === 'all' ? undefined : filtros.operacion,
+    tipo: filtros.tipo === 'all' ? undefined : filtros.tipo,
+    precioMax: filtros.precio,
+    legal: filtros.legal === 'all' ? undefined : filtros.legal,
+    zona: z ? describirZona(z) : null,
+  })
+  const nFiltros = [filtros.operacion !== 'all', filtros.tipo !== 'all', filtros.legal !== 'all', !!filtros.precio, !!zona].filter(Boolean).length
+  const conteo = (id: Capa): number | null => {
+    if (id === 'propiedades') return resultados.length
+    if (id === 'obras') return obras.length
+    if (!capas) return null
+    return id === 'carreteras' ? capas.carreteras.features.length : capas.lugares[id].features.length
+  }
+
+  const boton = (id: Exclude<Panel, 'propiedad' | null>, t: string, I: typeof Layers, n = 0) => (
+    <button type="button" aria-pressed={panel === id} onClick={() => setPanel(panel === id ? null : id)}
+      className={`h-11 px-3.5 rounded-xl shadow-lg border font-bold text-sm flex items-center gap-1.5 ${panel === id ? 'bg-marca border-marca text-white' : 'bg-white border-gray-200 text-noche'}`}>
+      <I className="w-4 h-4" /> {t}
+      {n > 0 && <span className={`min-w-5 h-5 px-1 rounded-full text-[11px] flex items-center justify-center ${panel === id ? 'bg-white text-marca' : 'bg-marca text-white'}`}>{n}</span>}
+    </button>
+  )
+
   return (
-    <div className="relative flex-1 min-h-0">
+    <div className="relative flex-1 min-h-0 overflow-hidden">
       {/* MapLibre pone position:relative al contenedor: por eso va dentro de una caja absoluta con alto propio */}
       <div className="absolute inset-0 bg-niebla"><div ref={caja} className="w-full h-full" /></div>
       {base === 'cargando' && (
@@ -178,14 +309,8 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
           <p className="flex items-center gap-2 text-sm font-bold text-gray-500"><Loader2 className="w-4 h-4 animate-spin" /> Cargando el mapa…</p>
         </div>
       )}
-      {base === 'listo' && sinCalles && (
-        <div className="absolute left-1/2 -translate-x-1/2 top-3 md:top-auto md:bottom-3 max-w-[calc(100%-1.5rem)] bg-white rounded-xl border border-gray-200 shadow-xl px-4 py-2 flex items-center gap-3 text-sm">
-          <span className="text-noche">No cargó el mapa de calles. Los puntos siguen visibles.</span>
-          <button type="button" onClick={reintentar} className="font-bold text-marca shrink-0">Reintentar</button>
-        </div>
-      )}
       {base === 'fallo' && (
-        <div className="absolute inset-0 flex items-center justify-center p-6">
+        <div className="absolute inset-0 z-20 flex items-center justify-center p-6">
           <div className="max-w-sm text-center bg-white rounded-2xl border border-gray-200 shadow-xl p-6">
             <p className="font-bold text-noche">El mapa no cargó</p>
             <p className="text-sm text-gray-600 mt-1">El servicio del mapa no respondió. Revisa tu conexión y vuelve a intentar, o mira las propiedades en lista.</p>
@@ -196,34 +321,53 @@ export function MapaIca({ propiedades }: { propiedades: PuntoPropiedad[] }) {
           </div>
         </div>
       )}
-      {panel ? (
-        <div className="absolute left-3 right-3 bottom-3 md:right-auto md:bottom-auto md:top-3 md:w-80 bg-white rounded-2xl shadow-xl border border-gray-200 p-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-marca">Mapa de Ica</p>
-              <h2 className="text-lg font-bold text-noche leading-tight mt-0.5">¿Qué hay cerca?</h2>
-            </div>
-            <button type="button" onClick={() => setPanel(false)} aria-label="Ocultar capas" className="p-1 text-gray-400"><X className="w-5 h-5" /></button>
+
+      {/* Botones de arriba */}
+      <div className="absolute left-3 right-3 top-3 z-10 flex flex-wrap gap-2 pointer-events-none [&>*]:pointer-events-auto">
+        {boton('buscar', 'Buscar', Search, nFiltros)}
+        {boton('capas', 'Capas', Layers)}
+        {obras.length > 0 && boton('obras', 'Obras', Construction)}
+        {movido && base === 'listo' && (
+          <button type="button" onClick={buscarAqui} className="h-11 px-4 rounded-xl shadow-lg bg-luz text-noche font-bold text-sm flex items-center gap-1.5">
+            <SearchCheck className="w-4 h-4" /> Buscar en esta zona
+          </button>
+        )}
+        {base === 'listo' && sinCalles && (
+          <div className="bg-white rounded-xl border border-gray-200 shadow-lg px-4 py-2 flex items-center gap-3 text-sm">
+            <span className="text-noche">No cargó el mapa de calles.</span>
+            <button type="button" onClick={reintentar} className="font-bold text-marca shrink-0">Reintentar</button>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-1 gap-2 mt-3">
-            {CAPAS.map(({ id, t, color, I }) => (
-              <button key={id} type="button" onClick={() => alternar(id)}
-                className={`flex min-w-0 items-center gap-1.5 min-[360px]:gap-2 rounded-xl border-[1.5px] px-2 min-[360px]:px-3 py-2 text-xs min-[360px]:text-sm font-bold text-left ${visibles[id] ? 'border-gray-300 text-noche' : 'border-gray-100 text-gray-400'}`}>
-                <span className="w-3 h-3 rounded-full shrink-0" style={{ background: visibles[id] ? color : '#D7DCE8' }} />
-                <I className="w-4 h-4 shrink-0" />
-                <span className="flex-1 min-w-0 truncate">{t}</span>
-                <span className="text-xs text-gray-500">{conteo[id] ?? (cargando ? <Loader2 className="w-3 h-3 animate-spin" /> : '—')}</span>
-              </button>
-            ))}
+        )}
+      </div>
+
+      {/* Panel: tarjeta a la izquierda en computadora, hoja desde abajo en celular */}
+      {panel && (
+        <section aria-label="Panel del mapa" className="absolute z-10 inset-x-0 bottom-0 max-h-[58%] rounded-t-2xl md:inset-x-auto md:left-3 md:top-[68px] md:bottom-3 md:max-h-none md:h-fit md:max-w-[340px] md:w-[340px] md:rounded-2xl bg-white shadow-xl border border-gray-200 flex flex-col overflow-hidden md:[max-height:calc(100%-80px)]">
+          <button type="button" onClick={() => setPanel(null)} aria-label="Cerrar panel" className="absolute right-2 top-2 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-white/90 text-gray-500"><X className="w-5 h-5" /></button>
+          <div key={`${panel} ${panel === 'propiedad' ? elegida?.slug : ''}`} className="overflow-y-auto p-4">
+            {panel === 'buscar' && (
+              <PanelBuscar filtros={filtros} onCambio={(p) => setFiltros((f) => ({ ...f, ...p }))} resultados={resultados} hayZona={!!zona}
+                onQuitarZona={() => setZona(null)} onElegir={elegir} criterios={criterios(zona ?? vista)} enlaceLista={`/propiedades?${escribirFiltros(filtros, '')}`} />
+            )}
+            {panel === 'capas' && (
+              <PanelCapas visibles={visibles} onAlternar={(c) => setVisibles((v) => ({ ...v, [c]: !v[c] }))} conteo={conteo} cargando={cargando}
+                fuente={capas ? `${capas.fuente} · consultado el ${capas.fecha}` : null} onReintentar={() => { setCargando(true); pedirCapas() }}
+                hayObras={obras.length > 0} m2={m2} onM2={() => setM2((x) => !x)} tipoM2={tipoM2} onTipoM2={setTipoM2} precios={preciosTipo} />
+            )}
+            {panel === 'obras' && <PanelObras obras={obras} onVer={verObra} />}
+            {panel === 'propiedad' && elegida && <PanelPropiedad p={elegida} cercanos={cercanos} cargando={cargando} />}
           </div>
-          <p className="text-[11px] text-gray-500 mt-3 leading-snug">{fuente || 'Cargando capas de OpenStreetMap…'}</p>
-          <p className="text-[11px] text-gray-500 mt-1 leading-snug">Propiedades sin ubicación exacta aparecen en el centro de su distrito.</p>
+        </section>
+      )}
+
+      {/* «Avísame»: siempre a la mano cuando no hay un panel tapando el mapa */}
+      {base === 'listo' && (
+        <div className={`absolute z-[5] bottom-16 md:bottom-8 left-1/2 -translate-x-1/2 ${panel ? 'hidden md:block' : ''}`}>
+          <BotonAlerta criterios={criterios(vista)} texto="Avísame si sale algo aquí"
+            className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-full font-bold text-sm bg-marca text-white shadow-xl whitespace-nowrap hover:bg-marca-hover" />
         </div>
-      ) : (
-        <button type="button" onClick={() => setPanel(true)} className="absolute left-3 top-3 h-11 px-4 rounded-xl bg-white shadow-xl border border-gray-200 font-bold text-noche flex items-center gap-2">
-          <Layers className="w-4 h-4" /> Capas
-        </button>
       )}
     </div>
   )
 }
+
