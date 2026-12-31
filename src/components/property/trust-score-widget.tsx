@@ -1,7 +1,7 @@
 'use client'
 
 import { getTrustLevel } from '@/lib/property-utils'
-import { Shield, FileCheck, AlertTriangle, CheckCircle2, Info } from 'lucide-react'
+import { Shield, AlertTriangle, CheckCircle2, Info } from 'lucide-react'
 
 interface TrustScoreWidgetProps {
   score: number
@@ -40,13 +40,13 @@ export function TrustScoreWidget({
     },
     {
       label: 'Certificado de Búsqueda',
-      value: certificadoBusqueda || 'No disponible',
-      status: certificadoBusqueda?.includes('Negativo') ? 'ok' : certificadoBusqueda?.includes('Pendiente') ? 'warning' : 'danger',
+      value: certificadoBusqueda || 'Sin dato: pídelo al asesor',
+      status: !certificadoBusqueda ? 'sin_dato' : /negativo/i.test(certificadoBusqueda) ? 'ok' : 'warning',
     },
     {
       label: 'Cargas y Gravámenes',
-      value: cargasLegales || 'No verificado',
-      status: cargasLegales?.includes('Sin cargas') ? 'ok' : cargasLegales?.includes('trámite') ? 'warning' : 'danger',
+      value: cargasLegales || 'Sin dato: pídelo al asesor',
+      status: !cargasLegales ? 'sin_dato' : /sin cargas/i.test(cargasLegales) ? 'ok' : 'warning',
     },
   ]
 
@@ -112,6 +112,8 @@ export function TrustScoreWidget({
             <div key={item.label} className="flex items-start gap-3">
               {item.status === 'ok' ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+              ) : item.status === 'sin_dato' ? (
+                <Info className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />
               ) : item.status === 'warning' ? (
                 <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
               ) : (
@@ -119,7 +121,7 @@ export function TrustScoreWidget({
               )}
               <div className="min-w-0">
                 <p className="text-xs font-medium text-gray-700">{item.label}</p>
-                <p className="text-xs text-gray-500 truncate">{item.value}</p>
+                <p className="text-xs text-gray-500">{item.value}</p>
               </div>
             </div>
           ))}

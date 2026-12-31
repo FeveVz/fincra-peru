@@ -1,7 +1,13 @@
+import { unstable_cache } from 'next/cache'
+import { cache } from 'react'
 import { supabase } from '@/lib/supabase'
 import type { Property } from '@/stores/property-store'
 
 export const SITE_URL = 'https://mipropiedad.pe'
+
+// Las propiedades publicadas se guardan en caché: la web no consulta la base en cada visita.
+// El panel la renueva al instante al guardar (revalidateTag); lo que se cambie a mano en Supabase tarda hasta 1 minuto.
+export const TAG_PROPIEDADES = 'propiedades'
 
 // Una vendida se muestra 90 días con su sello; después sale de la web
 const DIAS_VENDIDA = 90
@@ -20,31 +26,27 @@ export function toCamel(row: Record<string, unknown>): Property {
   return out as unknown as Property
 }
 
+// Si la base falla se lanza el error: así la web muestra «inténtalo de nuevo» y no «ya no está publicada»
+const activas = cache(
+  unstable_cache(
+    async (): Promise<Property[]> => {
+      const { data, error } = await supabase
+        .from('properties')
+        .select('*')
+        .eq('active', true)
+        .order('created_at', { ascending: false })
+      if (error) throw new Error(`Supabase: ${error.message}`)
+      return (data as Record<string, unknown>[]).map(toCamel)
+    },
+    ['propiedades-activas'],
+    { revalidate: 60, tags: [TAG_PROPIEDADES] },
+  ),
+)
+
 export async function getPropertyBySlug(slug: string): Promise<Property | null> {
-  try {
-    const { data, error } = await supabase
-      .from('properties')
-      .select('*')
-      .eq('slug', slug)
-      .eq('active', true)
-      .maybeSingle()
-    if (error || !data) return null
-    return toCamel(data as Record<string, unknown>)
-  } catch {
-    return null
-  }
+  return (await activas()).find((p) => p.slug === slug) ?? null
 }
 
 export async function listActiveProperties(): Promise<Property[]> {
-  try {
-    const { data, error } = await supabase
-      .from('properties')
-      .select('*')
-      .eq('active', true)
-      .order('created_at', { ascending: false })
-    if (error || !data) return []
-    return (data as Record<string, unknown>[]).map(toCamel).filter((p) => !vendidaVencida(p))
-  } catch {
-    return []
-  }
+  return (await activas()).filter((p) => !vendidaVencida(p))
 }

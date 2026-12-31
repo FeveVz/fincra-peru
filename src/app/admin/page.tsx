@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useAdminProperties } from '@/components/admin/use-admin-properties'
 import { PropertyForm } from '@/components/admin/property-form'
 import { CargaFacil } from '@/components/admin/carga-facil'
@@ -8,7 +9,6 @@ import { PropertiesTable } from '@/components/admin/properties-table'
 import { AdminDashboard } from '@/components/admin/admin-dashboard'
 import { Property } from '@/stores/property-store'
 import {
-  Building2,
   Settings,
   Plus,
   Table2,
@@ -29,20 +29,8 @@ import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 
-// Explica en simple por qué no se guardó (lo que responde el servidor)
-async function motivoError(res: Response): Promise<string> {
-  if (res.status === 401) return 'Tu sesión venció. Escribe tu clave y vuelve a tocar el botón.'
-  const data = await res.json().catch(() => null)
-  if (res.status === 429) return 'Demasiados intentos seguidos. Espera un minuto y vuelve a tocar el botón.'
-  const e = data?.error
-  const msg: string = typeof e === 'string' ? e : (e?.message ?? '')
-  if (/duplicate key|slug/i.test(msg)) return 'Ya existe una propiedad con ese título. Cambia el título y vuelve a intentar.'
-  if (/fetch failed|ECONN|timeout/i.test(msg)) return 'La base de datos no respondió. Espera un momento e inténtalo otra vez.'
-  if (res.status >= 500 || !msg) return `El servidor no respondió (error ${res.status}). Espera un momento e inténtalo otra vez.`
-  return `No se pudo guardar: ${msg}`
-}
-
 export default function AdminPage() {
+  const [comprobando, setComprobando] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [authPassword, setAuthPassword] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
@@ -54,28 +42,17 @@ export default function AdminPage() {
   const [showForm, setShowForm] = useState(false)
   const [formCompleto, setFormCompleto] = useState(false)
 
-  const {
-    properties: adminProperties,
-    loading: adminLoading,
-    stats,
-    fetchProperties: fetchAdminProperties,
-    deleteProperty,
-    toggleActive,
-    toggleFeatured,
-  } = useAdminProperties()
+  const { properties, loading, error: errorLista, cargar, guardar } = useAdminProperties()
 
   const [sesionVencida, setSesionVencida] = useState(false)
 
-  // Sesión: se confirma con el servidor (la cookie dura 12 h; la pestaña puede seguir abierta más tiempo)
+  // Sesión: la confirma el servidor (la cookie dura 12 h y sirve para todas las pestañas)
   useEffect(() => {
-    if (sessionStorage.getItem('mp_admin_auth') !== 'true') return
     fetch('/api/admin/auth')
       .then((r) => r.json())
-      .then((d) => {
-        if (d.ok) setIsAuthenticated(true)
-        else sessionStorage.removeItem('mp_admin_auth')
-      })
-      .catch(() => setIsAuthenticated(true))
+      .then((d) => setIsAuthenticated(d.ok === true))
+      .catch(() => {})
+      .finally(() => setComprobando(false))
   }, [])
 
   // Si el servidor responde «No autorizado» a mitad del trabajo, se pide la clave encima,
@@ -111,10 +88,9 @@ export default function AdminPage() {
 
       if (res.ok && data.success) {
         setIsAuthenticated(true)
-        setSesionVencida(false)
-        sessionStorage.setItem('mp_admin_auth', 'true')
         setAuthPassword('')
-        toast.success('Panel de administración desbloqueado')
+        if (sesionVencida) cargar()
+        setSesionVencida(false)
       } else {
         setAuthError(data.error || 'Contraseña incorrecta')
         if (data.remaining !== undefined && data.remaining <= 2 && data.remaining > 0) {
@@ -138,85 +114,54 @@ export default function AdminPage() {
   const handleLogout = () => {
     fetch('/api/admin/auth', { method: 'DELETE' }).catch(() => {})
     setIsAuthenticated(false)
-    sessionStorage.removeItem('mp_admin_auth')
     setEditingProperty(null)
     setShowForm(false)
     toast.success('Sesión cerrada')
   }
 
-  const refreshAll = useCallback(async () => {
-    await fetchAdminProperties()
-  }, [fetchAdminProperties])
-
   useEffect(() => {
-    if (isAuthenticated) {
-      refreshAll()
-    }
-  }, [isAuthenticated, refreshAll])
+    if (isAuthenticated) cargar()
+  }, [isAuthenticated, cargar])
 
-  const handleCreateProperty = async (data: Record<string, unknown>): Promise<true | string> => {
-    try {
-      const res = await fetch('/api/properties', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      })
-      if (res.ok) {
-        toast.success('Propiedad guardada')
-        setShowForm(false)
-        setFormCompleto(false)
-        await refreshAll()
-        return true
-      }
-      const motivo = await motivoError(res)
-      toast.error(motivo)
-      return motivo
-    } catch {
-      const motivo = 'No hay conexión a internet. Revisa tu señal e inténtalo otra vez.'
-      toast.error(motivo)
-      return motivo
-    }
+  const cerrarFormulario = () => {
+    setShowForm(false)
+    setFormCompleto(false)
+    setEditingProperty(null)
   }
 
-  const handleUpdateProperty = async (data: Record<string, unknown>): Promise<true | string> => {
-    if (!editingProperty) return 'No hay propiedad elegida'
-    try {
-      const res = await fetch(`/api/properties/${editingProperty.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      })
-      if (res.ok) {
-        toast.success('Propiedad actualizada')
-        setEditingProperty(null)
-        setShowForm(false)
-        await refreshAll()
-        return true
-      }
-      const motivo = await motivoError(res)
-      toast.error(motivo)
-      return motivo
-    } catch {
-      const motivo = 'No hay conexión a internet. Revisa tu señal e inténtalo otra vez.'
-      toast.error(motivo)
-      return motivo
+  // Crea o edita según haya una propiedad elegida
+  const guardarPropiedad = async (datos: Record<string, unknown>): Promise<true | string> => {
+    const r = editingProperty ? await guardar('PUT', editingProperty.id, datos) : await guardar('POST', null, datos)
+    if (r === true) {
+      toast.success(datos.active === false ? 'Guardada sin publicar' : 'Propiedad guardada')
+      cerrarFormulario()
     }
+    return r
   }
 
-  const handleDeleteProperty = async (property: Property) => {
-    const success = await deleteProperty(property.id)
-    if (success) {
-      toast.success('Propiedad eliminada')
-      await refreshAll()
-    } else {
-      toast.error('Error al eliminar')
-    }
-    return success
+  const eliminar = async (p: Property) => {
+    const r = await guardar('DELETE', p.id)
+    if (r === true) toast.success('Propiedad eliminada')
+    else toast.error(r)
+  }
+
+  const cambiar = async (p: Property, datos: Record<string, unknown>, listo: string) => {
+    const r = await guardar('PUT', p.id, datos)
+    if (r === true) toast.success(listo)
+    else toast.error(r)
   }
 
   const openEditForm = (property: Property) => {
     setEditingProperty(property)
     setShowForm(true)
+  }
+
+  if (comprobando) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-niebla">
+        <Loader2 className="w-6 h-6 animate-spin text-marca" aria-label="Cargando" />
+      </div>
+    )
   }
 
   // --- LOGIN SCREEN ---
@@ -226,9 +171,7 @@ export default function AdminPage() {
         <div className="w-full max-w-sm">
           {/* Logo */}
           <div className="text-center mb-8">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <h1 className="sr-only">{BRAND.name}</h1>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/marca/mipropiedad-horizontal-blanco.svg" alt={BRAND.name} className="h-9 w-auto mx-auto drop-shadow-[0_0_24px_rgba(255,200,97,0.35)]" />
             <p className="text-xs text-white/70 mt-2">Panel de Administración</p>
           </div>
@@ -275,6 +218,7 @@ export default function AdminPage() {
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? 'Ocultar la contraseña' : 'Ver la contraseña'}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                   >
@@ -301,13 +245,13 @@ export default function AdminPage() {
           </div>
 
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-white/60">
-            <a
+            <Link
               href="/"
               className="flex items-center gap-1 hover:text-white transition-colors"
             >
               <ArrowRight className="w-3 h-3 rotate-180" />
               Volver al sitio público
-            </a>
+            </Link>
           </div>
         </div>
       </div>
@@ -336,15 +280,14 @@ export default function AdminPage() {
       <header className="sticky top-0 z-50 bg-noche text-white">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <a href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/marca/mipropiedad-horizontal-blanco.svg" alt={BRAND.name} className="h-5 w-auto" />
-              <span className="text-[10px] text-luz font-semibold ml-1">Admin</span>
-            </a>
-            <Separator orientation="vertical" className="h-6 bg-white/20" />
-            <div className="flex items-center gap-2">
+            <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <img src="/marca/mipropiedad-horizontal-blanco.svg" alt={BRAND.name} className="h-4 sm:h-5 w-auto" />
+              <span className="hidden sm:inline text-[10px] text-luz font-semibold ml-1">Admin</span>
+            </Link>
+            <Separator orientation="vertical" className="h-6 bg-white/20 hidden sm:block" />
+            <div className="hidden sm:flex items-center gap-2">
               <Settings className="w-4 h-4 text-gray-400" />
-              <span className="text-sm font-semibold hidden sm:inline">Administración</span>
+              <span className="text-sm font-semibold">Administración</span>
             </div>
           </div>
 
@@ -364,20 +307,22 @@ export default function AdminPage() {
                 <span className="sm:hidden">Nuevo</span>
               </Button>
             )}
-            <a href="/">
+            <Link href="/">
               <Button
                 variant="ghost"
                 size="sm"
                 className="text-gray-400 hover:text-white h-8 text-xs gap-1.5"
               >
-                Ver sitio
+                <span className="hidden min-[360px]:inline">Ver sitio</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Button>
-            </a>
+            </Link>
             <Button
               variant="ghost"
               size="sm"
-              className="text-gray-400 hover:text-red-400 h-8 text-xs"
+              className="text-gray-400 hover:text-red-400 h-8 text-xs shrink-0"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
               onClick={handleLogout}
             >
               <Lock className="w-3.5 h-3.5" />
@@ -392,14 +337,14 @@ export default function AdminPage() {
             <div className="bg-white rounded-xl border border-gray-200 p-5 md:p-6">
               {!editingProperty && !formCompleto ? (
                 <CargaFacil
-                  onSubmit={handleCreateProperty}
+                  onSubmit={guardarPropiedad}
                   onCancel={() => setShowForm(false)}
                   onCompleto={() => setFormCompleto(true)}
                 />
               ) : (
               <PropertyForm
                 property={editingProperty}
-                onSubmit={editingProperty ? handleUpdateProperty : handleCreateProperty}
+                onSubmit={guardarPropiedad}
                 onCancel={() => {
                   setShowForm(false)
                   setEditingProperty(null)
@@ -421,32 +366,27 @@ export default function AdminPage() {
                     Propiedades
                   </TabsTrigger>
                 </TabsList>
-
-                <Button
-                  size="sm"
-                  className="h-8 text-xs gap-1.5 bg-marca hover:bg-marca-hover sm:hidden"
-                  onClick={() => {
-                    setEditingProperty(null)
-                    setFormCompleto(false)
-                    setShowForm(true)
-                  }}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Nuevo
-                </Button>
               </div>
 
+              {errorLista && (
+                <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+                  <span className="flex-1">{errorLista}</span>
+                  <button type="button" onClick={cargar} className="font-bold underline">Reintentar</button>
+                </div>
+              )}
+
               <TabsContent value="dashboard">
-                <AdminDashboard stats={stats} loading={adminLoading} />
+                <AdminDashboard propiedades={properties} cargando={loading} />
               </TabsContent>
 
               <TabsContent value="properties">
                 <PropertiesTable
-                  properties={adminProperties as unknown as Property[]}
+                  properties={properties}
+                  cargando={loading}
                   onEdit={openEditForm}
-                  onDelete={handleDeleteProperty}
-                  onToggleActive={(p) => { toggleActive(p as never); toast.success('Estado actualizado') }}
-                  onToggleFeatured={(p) => { toggleFeatured(p as never); toast.success('Destacado actualizado') }}
+                  onDelete={eliminar}
+                  onToggleActive={(p) => cambiar(p, { active: !p.active }, p.active ? 'Ya no se ve en la web' : 'Ya se ve en la web')}
+                  onToggleFeatured={(p) => cambiar(p, { featured: !p.featured }, p.featured ? 'Ya no está destacada' : 'Ahora es destacada')}
                   onViewPublic={(p) => {
                     window.open(`/propiedades/${p.slug}`, '_blank')
                   }}

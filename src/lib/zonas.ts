@@ -1,12 +1,10 @@
-import { CENTRO_DISTRITO } from '@/lib/ica-geo'
+import { DISTRITOS_ICA } from '@/lib/ica-geo'
+import { aSlug } from '@/lib/property-utils'
 import type { Property } from '@/stores/property-store'
 
 // URL de cada distrito: /ica/pueblo-nuevo, /ica/la-tinguina
-export function slugZona(nombre: string) {
-  return nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-}
-
-export const DISTRITOS_ICA = Object.keys(CENTRO_DISTRITO).sort((a, b) => a.localeCompare(b, 'es'))
+export const slugZona = aSlug
+export { DISTRITOS_ICA }
 
 // Busca el distrito por su URL entre los del departamento y los que tengan propiedades
 export function distritoDeSlug(slug: string, lista: Property[]): string | null {
@@ -33,9 +31,11 @@ export function tipoDeSlug(s: string): { tipo: TipoZona; operacion: Operacion } 
   return tipo ? { tipo, operacion: alquiler ? 'alquiler' : 'venta' } : null
 }
 
-// Precio por m² de lo publicado EN VENTA (precio pedido, no de cierre)
+const vigente = (p: Property) => p.estado !== 'vendida'
+
+// Precio por m² de lo publicado EN VENTA (precio pedido, no de cierre). Sin alquileres ni vendidas
 export function resumenM2(lista: Property[]) {
-  const m2 = lista.filter((p) => esOperacion(p, 'venta') && p.price > 0 && p.areaTotal > 0).map((p) => p.price / p.areaTotal)
+  const m2 = lista.filter((p) => vigente(p) && esOperacion(p, 'venta') && p.price > 0 && p.areaTotal > 0).map((p) => p.price / p.areaTotal)
   if (!m2.length) return null
   return {
     n: m2.length,
@@ -47,7 +47,17 @@ export function resumenM2(lista: Property[]) {
 
 // Alquiler mensual promedio de lo publicado
 export function resumenAlquiler(lista: Property[]) {
-  const v = lista.filter((p) => esOperacion(p, 'alquiler') && p.price > 0).map((p) => p.price)
+  const v = lista.filter((p) => vigente(p) && esOperacion(p, 'alquiler') && p.price > 0).map((p) => p.price)
   if (!v.length) return null
   return { n: v.length, prom: Math.round(v.reduce((a, b) => a + b, 0) / v.length), min: Math.min(...v), max: Math.max(...v) }
+}
+
+// Una sola cifra por zona sin mezclar tipos: la del tipo más publicado en venta
+// (un terreno y un departamento no se comparan por m²)
+export function m2Principal(lista: Property[]) {
+  const porTipo = TIPOS_ZONA
+    .map((tipo) => ({ tipo, r: resumenM2(lista.filter((p) => p.propertyType === tipo.v)) }))
+    .filter((x): x is { tipo: TipoZona; r: NonNullable<ReturnType<typeof resumenM2>> } => x.r !== null)
+    .sort((a, b) => b.r.n - a.r.n)
+  return porTipo[0] ?? null
 }

@@ -5,18 +5,9 @@ import { CheckCircle2, Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { enviarContacto, errorContacto } from '@/lib/lead-cliente'
 
 // Formulario de contacto: todo botón de contacto abre esto y el lead entra a CierraLead (/api/leads).
-
-function leerUtm(): Record<string, string> {
-  const p = new URLSearchParams(window.location.search)
-  const utm: Record<string, string> = {}
-  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid', 'ttclid']) {
-    const v = p.get(k)
-    if (v) utm[k] = v
-  }
-  return utm
-}
 
 type Props = {
   abierto: boolean
@@ -48,30 +39,22 @@ export function LeadDialog({
   async function enviar(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    const digitos = telefono.replace(/\D/g, '')
-    if (nombre.trim().length < 2) return setError('Escribe tu nombre')
-    if (!/^9\d{8}$/.test(digitos.replace(/^51/, ''))) return setError('Escribe tu celular de 9 dígitos')
+    const falta = errorContacto({ nombre, telefono })
+    if (falta) return setError(falta)
     setEstado('enviando')
-    try {
-      const r = await fetch('/api/leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, telefono, proyecto, mensaje, extra, empresa: trampa, pagina: window.location.href, utm: leerUtm() }),
-      })
-      const data = await r.json().catch(() => ({}))
-      if (!r.ok) {
-        setEstado('listo')
-        return setError(data.error || 'No pudimos enviar tus datos. Inténtalo de nuevo en un momento.')
-      }
-      setEstado('enviado')
-    } catch {
-      setEstado('listo')
-      setError('No pudimos enviar tus datos. Inténtalo de nuevo en un momento.')
-    }
+    const fallo = await enviarContacto({ nombre, telefono, proyecto, mensaje, extra, trampa })
+    setEstado(fallo ? 'listo' : 'enviado')
+    if (fallo) setError(fallo)
+  }
+
+  // Al cerrar después de enviar, queda listo para otra consulta
+  function cambiar(ver: boolean) {
+    if (!ver) { setError(''); if (estado === 'enviado') setEstado('listo') }
+    onCambio(ver)
   }
 
   return (
-    <Dialog open={abierto} onOpenChange={onCambio}>
+    <Dialog open={abierto} onOpenChange={cambiar}>
       <DialogContent className="sm:max-w-md">
         {estado === 'enviado' ? (
           <div className="text-center py-4">
@@ -93,8 +76,8 @@ export function LeadDialog({
               <Input value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Tu nombre" autoComplete="name" className="h-12" aria-label="Tu nombre" />
               <Input value={telefono} onChange={e => setTelefono(e.target.value)} placeholder="Tu celular (9 dígitos)" inputMode="tel" autoComplete="tel" className="h-12" aria-label="Tu celular" />
               {/* Trampa para bots: oculta para las personas */}
-              <input type="text" tabIndex={-1} autoComplete="off" value={trampa} onChange={e => setTrampa(e.target.value)} className="hidden" aria-hidden="true" name="empresa" />
-              {error && <p className="text-sm text-red-500">{error}</p>}
+              <input type="text" tabIndex={-1} autoComplete="off" value={trampa} onChange={e => setTrampa(e.target.value)} className="hidden" aria-hidden="true" name="mp_no_llenar" data-1p-ignore data-lpignore="true" />
+              {error && <p className="text-sm font-semibold text-alerta" role="alert">{error}</p>}
               <Button type="submit" disabled={estado === 'enviando'} className="w-full h-12 text-base font-semibold bg-marca hover:bg-marca-hover">
                 {estado === 'enviando' ? <Loader2 className="w-4 h-4 animate-spin" /> : textoBoton}
               </Button>

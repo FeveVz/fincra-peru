@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { coordsDeTexto } from '@/lib/coords-mapa'
+import { leerLinkMaps } from '@/lib/leer-link-maps'
 
 // Campo para pegar el link de Google Maps y sacar las coordenadas (formulario completo)
 export function LinkMaps({ onCoords }: { onCoords: (lat: number, lng: number) => void }) {
@@ -15,12 +15,7 @@ export function LinkMaps({ onCoords }: { onCoords: (lat: number, lng: number) =>
     setCargando(true)
     setMsg(null)
     try {
-      const c = coordsDeTexto(link) ?? await (async () => {
-        const res = await fetch('/api/admin/ubicacion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link }) })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error || 'No se pudo leer el link')
-        return data as { lat: number; lng: number }
-      })()
+      const c = await leerLinkMaps(link)
       onCoords(c.lat, c.lng)
       setMsg({ ok: true, texto: 'Coordenadas tomadas del link.' })
     } catch (e) {

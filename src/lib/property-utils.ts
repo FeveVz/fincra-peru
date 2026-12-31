@@ -1,4 +1,3 @@
-import { BRAND } from '@/lib/brand'
 export function formatPrice(price: number): string {
   return new Intl.NumberFormat('es-PE', {
     style: 'currency',
@@ -22,7 +21,7 @@ export function formatArea(area: number): string {
 }
 
 export function formatPricePerM2(precioM2: number): string {
-  return `S/ ${precioM2.toFixed(0)}/m²`
+  return `S/ ${Math.round(precioM2).toLocaleString('es-PE')}/m²`
 }
 
 export function getPropertyTypeLabel(type: string): string {
@@ -36,17 +35,6 @@ export function getPropertyTypeLabel(type: string): string {
   return labels[type] || type
 }
 
-export function getPropertyTypeIcon(type: string): string {
-  const icons: Record<string, string> = {
-    terreno: 'Grid3x3',
-    casa: 'Home',
-    departamento: 'Building2',
-    local_comercial: 'Store',
-    oficina: 'Briefcase',
-  }
-  return icons[type] || 'Building'
-}
-
 export function getTrustLevel(score: number): {
   label: string
   color: string
@@ -58,28 +46,28 @@ export function getTrustLevel(score: number): {
       label: 'Excelente',
       color: 'text-emerald-700',
       bgColor: 'bg-emerald-50',
-      description: 'Documentación completa y verificada. Sin cargas ni gravámenes.',
+      description: 'Papeles en orden según los datos de esta ficha.',
     }
   } else if (score >= 70) {
     return {
       label: 'Bueno',
       color: 'text-green-600',
       bgColor: 'bg-green-50',
-      description: 'Documentación en orden con observaciones menores.',
+      description: 'Papeles en orden, con algunos datos por confirmar.',
     }
   } else if (score >= 50) {
     return {
       label: 'Moderado',
       color: 'text-amber-600',
       bgColor: 'bg-amber-50',
-      description: 'Se requiere verificación adicional. Proceso legal en curso.',
+      description: 'Trámite legal en curso. Falta confirmar datos.',
     }
   } else {
     return {
       label: 'Bajo',
       color: 'text-red-600',
       bgColor: 'bg-red-50',
-      description: 'Documentación incompleta. Se recomienda asesoría legal.',
+      description: 'Papeles incompletos. Consulta con un abogado antes de decidir.',
     }
   }
 }
@@ -107,13 +95,6 @@ export function parseJSON<T>(json: string, fallback: T): T {
   } catch {
     return fallback
   }
-}
-
-export function getWhatsAppLink(propertyId: string, propertyTitle: string, trustScore: number): string {
-  const message = encodeURIComponent(
-    `Hola, deseo asesoría técnica sobre la propiedad "${propertyTitle}" (ID: ${propertyId}) con Trust Score ${trustScore}/100. ¿Podrían brindarme más información?`
-  )
-  return `https://wa.me/${BRAND.whatsapp}?text=${message}`
 }
 
 export const UIT_VIGENTE = 5500 // UIT 2026 Perú
@@ -158,3 +139,12 @@ export function getEstadoComercial(estado?: string | null): {
   if (estado === 'separada') return { valor: 'separada', label: 'Separada', clase: 'bg-luz text-noche' }
   return { valor: 'disponible', label: 'Disponible', clase: 'bg-verificado text-white' }
 }
+
+// Texto → dirección web: «La Tinguiña» → «la-tinguina»
+export function aSlug(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}
+
+const NOMBRE_SERVICIO: Record<string, string> = { agua: 'Agua', luz: 'Luz', desague: 'Desagüe', internet: 'Internet' }
+export const nombreServicio = (k: string) => NOMBRE_SERVICIO[k] ?? k
+export const servicioDisponible = (v: string) => v !== 'No disponible' && v !== 'Sin cobertura'

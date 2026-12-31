@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Camera, Loader2, Star, Trash2, ArrowLeft, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -27,7 +27,7 @@ function revisar(w: number, h: number): Aviso[] {
 }
 
 const TEXTO_AVISO: Record<'vertical' | 'chica', string> = {
-  vertical: 'Foto vertical: en la web solo se verá la franja del centro. Mejor tómala horizontal.',
+  vertical: 'Foto vertical: en la web solo se verá la franja del centro. Al tocarla se ve entera. Mejor tómala horizontal.',
   chica: 'Foto pequeña: se verá borrosa. Usa la original, no una de WhatsApp.',
 }
 
@@ -35,7 +35,6 @@ function Miniatura({ url, n }: { url: string; n: number }) {
   const [avisos, setAvisos] = useState<Aviso[]>([])
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={url}
         alt={`Foto ${n}`}
@@ -54,35 +53,46 @@ function Miniatura({ url, n }: { url: string; n: number }) {
 interface Props {
   fotos: string[]
   onChange: (fotos: string[]) => void
+  // Avisa al formulario para que no se guarde a mitad de la subida
+  onSubiendo?: (subiendo: boolean) => void
 }
 
-export function PhotoUploader({ fotos, onChange }: Props) {
+export function PhotoUploader({ fotos, onChange, onSubiendo }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [subiendo, setSubiendo] = useState(0)
   const [error, setError] = useState('')
 
+  // Siempre la lista más reciente: mientras suben, la persona puede ordenar o quitar
+  const actuales = useRef(fotos)
+  useEffect(() => { actuales.current = fotos }, [fotos])
+  const cambiar = (nuevas: string[]) => { actuales.current = nuevas; onChange(nuevas) }
+
   const subir = async (files: FileList | null) => {
     if (!files?.length) return
     setError('')
-    let actuales = [...fotos]
     const lista = Array.from(files)
     setSubiendo(lista.length)
+    onSubiendo?.(true)
+    let fallidas = 0
+    let motivo = ''
     for (const file of lista) {
       try {
         const blob = await comprimir(file)
         const fd = new FormData()
         fd.append('file', new File([blob], 'foto.jpg', { type: 'image/jpeg' }))
         const res = await fetch('/api/admin/fotos', { method: 'POST', body: fd })
-        const data = await res.json()
+        const data = await res.json().catch(() => ({}))
         if (res.status === 401) throw new Error('Tu sesión venció. Escribe tu clave y vuelve a subir la foto.')
         if (!res.ok || !data.url) throw new Error(data.error || 'No se pudo subir')
-        actuales = [...actuales, data.url]
-        onChange(actuales)
+        cambiar([...actuales.current, data.url])
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'No se pudo subir una foto')
+        fallidas++
+        motivo = e instanceof TypeError ? 'Revisa tu internet e inténtalo otra vez.' : e instanceof DOMException ? 'El archivo no es una foto que se pueda leer (usa JPG, PNG o WEBP).' : e instanceof Error ? e.message : ''
       }
       setSubiendo((n) => n - 1)
     }
+    if (fallidas) setError(`${fallidas === 1 ? 'No subió 1 foto' : `No subieron ${fallidas} fotos`}${lista.length > fallidas ? ' (las demás sí)' : ''}. ${motivo}`)
+    onSubiendo?.(false)
     if (input.current) input.current.value = ''
   }
 
@@ -91,7 +101,7 @@ export function PhotoUploader({ fotos, onChange }: Props) {
     if (j < 0 || j >= fotos.length) return
     const copia = [...fotos]
     ;[copia[i], copia[j]] = [copia[j], copia[i]]
-    onChange(copia)
+    cambiar(copia)
   }
 
   return (
@@ -116,7 +126,7 @@ export function PhotoUploader({ fotos, onChange }: Props) {
           <><Camera className="w-4 h-4 mr-2" /> Subir fotos desde el celular o la PC</>
         )}
       </Button>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-sm font-semibold text-alerta" role="alert">{error}</p>}
 
       {fotos.length > 0 ? (
         <>
@@ -132,19 +142,19 @@ export function PhotoUploader({ fotos, onChange }: Props) {
               )}
               <div className="mt-auto flex items-center justify-between bg-white px-1 py-1 border-t border-gray-100">
                 <div className="flex">
-                  <button type="button" aria-label="Mover a la izquierda" onClick={() => mover(i, -1)} className="p-1.5 text-gray-500 disabled:opacity-30" disabled={i === 0}>
+                  <button type="button" aria-label="Mover a la izquierda" onClick={() => mover(i, -1)} className="p-2.5 text-gray-500 disabled:opacity-30" disabled={i === 0}>
                     <ArrowLeft className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" aria-label="Mover a la derecha" onClick={() => mover(i, 1)} className="p-1.5 text-gray-500 disabled:opacity-30" disabled={i === fotos.length - 1}>
+                  <button type="button" aria-label="Mover a la derecha" onClick={() => mover(i, 1)} className="p-2.5 text-gray-500 disabled:opacity-30" disabled={i === fotos.length - 1}>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 {i !== 0 && (
-                  <button type="button" aria-label="Usar como portada" onClick={() => onChange([url, ...fotos.filter((_, k) => k !== i)])} className="p-1.5 text-marca">
+                  <button type="button" aria-label="Usar como portada" onClick={() => cambiar([url, ...fotos.filter((_, k) => k !== i)])} className="p-2.5 text-marca">
                     <Star className="w-3.5 h-3.5" />
                   </button>
                 )}
-                <button type="button" aria-label="Quitar foto" onClick={() => onChange(fotos.filter((_, k) => k !== i))} className="p-1.5 text-red-500">
+                <button type="button" aria-label="Quitar foto" onClick={() => cambiar(fotos.filter((_, k) => k !== i))} className="p-2.5 text-red-500">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>

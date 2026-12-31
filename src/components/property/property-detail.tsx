@@ -2,10 +2,11 @@
 
 import { BotonFavorito } from './boton-favorito'
 import { BotonCompartir } from './boton-compartir'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { Galeria } from './galeria'
+import { BotonComparar } from './boton-comparar'
+import { videoEmbed } from '@/lib/video'
 import Link from 'next/link'
-import { usePropertyStore } from '@/stores/property-store'
-import { GitCompareArrows } from 'lucide-react'
 import { LeadDialog } from '@/components/lead/lead-dialog'
 import { Property } from '@/stores/property-store'
 import { TrustScoreWidget } from './trust-score-widget'
@@ -13,25 +14,24 @@ import {
   formatPrice,
   formatArea,
   formatPricePerM2,
-  formatPriceDetailed,
   getPropertyTypeLabel,
   getEstadoComercial,
+  nombreServicio,
+  servicioDisponible,
   parseJSON,
 } from '@/lib/property-utils'
 import {
   MapPin,
-  Maximize,
   Ruler,
   BedDouble,
   Bath,
   Car,
-  Building2,
+  Layers,
   Calendar,
   Hammer,
   ArrowLeft,
   MessageCircle,
   Play,
-  Eye,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -51,39 +51,25 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
   const estado = getEstadoComercial(property.estado)
   const alquiler = property.operationType === 'alquiler'
   const [contacto, setContacto] = useState(false)
-  const { compareList, toggleCompare } = usePropertyStore()
-  const [montado, setMontado] = useState(false)
-  useEffect(() => setMontado(true), [])
-  const comparando = montado && compareList.some((p) => p.id === property.id)
-  const lleno = montado && compareList.length >= 3 && !comparando
+  const video = property.droneVideoUrl ? videoEmbed(property.droneVideoUrl) : null
+  const vendida = estado.valor === 'vendida'
 
   return (
     <div className="min-h-screen">
       {/* Header */}
       <div className="sticky top-0 z-50 bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-2">
+          <div className="flex items-center gap-2 mr-auto">
             <Button variant="ghost" size="sm" onClick={onBack} className="gap-2 px-2">
               <ArrowLeft className="w-4 h-4" />
-              Volver
+              <span className="max-[374px]:sr-only">Volver</span>
             </Button>
             <Link href="/" className="hidden sm:block" aria-label="MiPropiedad.pe, inicio">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/marca/mipropiedad-horizontal-color.svg" alt="MiPropiedad.pe" className="h-6 w-auto" />
             </Link>
           </div>
-          <Button
-            variant={comparando ? 'default' : 'outline'}
-            size="sm"
-            disabled={lleno}
-            onClick={() => toggleCompare(property)}
-            className={`gap-1.5 text-xs ${comparando ? 'bg-marca hover:bg-marca-hover' : ''}`}
-          >
-            <GitCompareArrows className="w-3.5 h-3.5" />
-            <span className="sm:hidden">{comparando ? 'Comparando' : lleno ? 'Lleno' : 'Comparar'}</span>
-            <span className="hidden sm:inline">{comparando ? 'En el comparador' : lleno ? 'Comparador lleno (3)' : 'Agregar a comparar'}</span>
-          </Button>
-          <BotonFavorito property={property} conTexto />
+          <BotonComparar id={property.id} largo />
+          <BotonFavorito id={property.id} conTexto />
           <BotonCompartir titulo={property.title} />
         </div>
       </div>
@@ -93,32 +79,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
           {/* Left Column - Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Image Gallery */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded-xl overflow-hidden">
-              {images.length > 0 ? (
-                <>
-                  <div className="md:col-span-2 aspect-[16/9] overflow-hidden bg-gray-100">
-                    <img
-                      src={images[0]}
-                      alt={property.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  {images.slice(1, 4).map((img, i) => (
-                    <div key={i} className="aspect-[16/9] overflow-hidden bg-gray-100">
-                      <img
-                        src={img}
-                        alt={`${property.title} - ${i + 2}`}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  ))}
-                </>
-              ) : (
-                <div className="md:col-span-2 aspect-[16/9] flex items-center justify-center bg-gray-200">
-                  <Building2 className="w-16 h-16 text-gray-400" />
-                </div>
-              )}
-            </div>
+            <Galeria fotos={images} titulo={property.title} />
 
             {/* Title Section */}
             <div>
@@ -127,7 +88,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                   {getPropertyTypeLabel(property.propertyType)}
                 </Badge>
                 <Badge variant="outline" className="text-xs">
-                  {property.operationType === 'venta' ? 'En Venta' : 'En Alquiler'}
+                  {alquiler ? 'En Alquiler' : 'En Venta'}
                 </Badge>
                 {estado.valor !== 'disponible' && (
                   <Badge className={`${estado.clase} text-xs`}>{estado.label}</Badge>
@@ -167,13 +128,13 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                   <p className="text-xs text-gray-400 uppercase font-medium mb-1">Área Total</p>
                   <p className="text-lg font-bold text-gray-900">{formatArea(property.areaTotal)}</p>
                 </div>
-                {property.areaBuilt && (
+                {Number(property.areaBuilt) > 0 && (
                   <div className="bg-gray-50 rounded-xl p-4">
                     <p className="text-xs text-gray-400 uppercase font-medium mb-1">Área Construida</p>
-                    <p className="text-lg font-bold text-gray-900">{formatArea(property.areaBuilt)}</p>
+                    <p className="text-lg font-bold text-gray-900">{formatArea(Number(property.areaBuilt))}</p>
                   </div>
                 )}
-                {property.areaFront && (
+                {Number(property.areaFront) > 0 && (
                   <div className="bg-gray-50 rounded-xl p-4">
                     <p className="text-xs text-gray-400 uppercase font-medium mb-1">Frente</p>
                     <p className="text-lg font-bold text-gray-900">{property.areaFront} m</p>
@@ -192,7 +153,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                     {property.zonificacion.includes(' · ') && <p className="text-xs text-gray-500">{property.zonificacion.split(' · ')[1]}</p>}
                   </div>
                 ) : null}
-                {property.dormitorios && (
+                {Number(property.dormitorios) > 0 && (
                   <div className="bg-gray-50 rounded-xl p-4">
                     <p className="text-xs text-gray-400 uppercase font-medium mb-1">Dormitorios</p>
                     <div className="flex items-center gap-1">
@@ -201,7 +162,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                     </div>
                   </div>
                 )}
-                {property.banos && (
+                {Number(property.banos) > 0 && (
                   <div className="bg-gray-50 rounded-xl p-4">
                     <p className="text-xs text-gray-400 uppercase font-medium mb-1">Baños</p>
                     <div className="flex items-center gap-1">
@@ -210,7 +171,7 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                     </div>
                   </div>
                 )}
-                {property.estacionamiento && (
+                {Number(property.estacionamiento) > 0 && (
                   <div className="bg-gray-50 rounded-xl p-4">
                     <p className="text-xs text-gray-400 uppercase font-medium mb-1">Estacionamiento</p>
                     <div className="flex items-center gap-1">
@@ -219,7 +180,16 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                     </div>
                   </div>
                 )}
-                {property.anoConstruccion && (
+                {Number(property.pisos) > 0 && (
+                  <div className="bg-gray-50 rounded-xl p-4">
+                    <p className="text-xs text-gray-400 uppercase font-medium mb-1">{property.propertyType === 'departamento' ? 'Piso' : 'Pisos'}</p>
+                    <div className="flex items-center gap-1">
+                      <Layers className="w-5 h-5 text-gray-400" />
+                      <p className="text-lg font-bold text-gray-900">{property.pisos}</p>
+                    </div>
+                  </div>
+                )}
+                {Number(property.anoConstruccion) > 0 && (
                   <div className="bg-gray-50 rounded-xl p-4">
                     <p className="text-xs text-gray-400 uppercase font-medium mb-1">Año Construcción</p>
                     <div className="flex items-center gap-1">
@@ -242,16 +212,17 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
 
             <Separator />
 
-            {/* Technical Description */}
-            <div>
-              <h2 className="text-lg font-bold text-gray-900 mb-3">Descripción Técnica</h2>
-              <p className="text-sm text-gray-600 leading-relaxed">{property.description}</p>
-            </div>
+            {property.description?.trim() && (
+              <div>
+              <h2 className="text-lg font-bold text-gray-900 mb-3">Descripción</h2>
+                <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{property.description.trim()}</p>
+              </div>
+            )}
 
             {/* Tabs for more details */}
             <Tabs defaultValue="services">
               <TabsList className="w-full">
-                <TabsTrigger value="services" className="flex-1">Servicios Urbanos</TabsTrigger>
+                <TabsTrigger value="services" className="flex-1">Servicios</TabsTrigger>
                 <TabsTrigger value="features" className="flex-1">Características</TabsTrigger>
                 <TabsTrigger value="media" className="flex-1">Multimedia</TabsTrigger>
               </TabsList>
@@ -263,12 +234,12 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                     <div
                       key={key}
                       className={`flex flex-col gap-0.5 p-3 rounded-lg border ${
-                        value === 'No disponible' || value === 'Sin cobertura'
+                        !servicioDisponible(value)
                           ? 'border-red-200 bg-red-50'
                           : 'border-emerald-200 bg-emerald-50'
                       }`}
                     >
-                      <span className="text-xs font-medium uppercase text-gray-500">{key === 'desague' ? 'Desagüe' : key}</span>
+                      <span className="text-xs font-medium uppercase text-gray-500">{nombreServicio(key)}</span>
                       <span className="text-sm font-semibold text-gray-800">{value}</span>
                     </div>
                   ))}
@@ -300,24 +271,24 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                     </div>
                   </div>
                 )}
-                {property.droneVideoUrl && (
+                {video && (
                   <div>
                     <h4 className="text-sm font-semibold mb-2 flex items-center gap-1">
                       <Play className="w-4 h-4" />
-                      Video Drone - Entorno
+                      Video
                     </h4>
                     <div className="aspect-video rounded-lg overflow-hidden bg-gray-100">
                       <iframe
-                        src={property.droneVideoUrl}
+                        src={video}
                         className="w-full h-full"
                         allowFullScreen
-                        title="Video Drone"
+                        title="Video de la propiedad"
                       />
                     </div>
                   </div>
                 )}
-                {!property.kuulaUrl && !property.droneVideoUrl && (
-                  <p className="text-sm text-gray-500">No hay multimedia disponible para esta propiedad.</p>
+                {!property.kuulaUrl && !video && (
+                  <p className="text-sm text-gray-500">Esta propiedad todavía no tiene video ni tour.</p>
                 )}
               </TabsContent>
             </Tabs>
@@ -338,16 +309,16 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
               <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Resumen de Precio</h3>
               <p className="text-2xl font-bold text-gray-900 mb-1">{formatPrice(property.price)}{alquiler ? ' al mes' : ''}</p>
               {!alquiler && <p className="text-sm text-gray-500">{formatPricePerM2(property.precioM2)}</p>}
-              {property.impuestoPredial && (
+              {Number(property.impuestoPredial) > 0 && (
                 <>
                   <Separator className="my-3" />
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Impuesto Predial/año</span>
-                    <span className="font-semibold">{formatPrice(property.impuestoPredial)}</span>
+                    <span className="font-semibold">{formatPrice(Number(property.impuestoPredial))}</span>
                   </div>
                 </>
               )}
-              {property.comparisonMarket !== null && (
+              {!vendida && property.comparisonMarket != null && (
                 <div className="flex justify-between text-sm mt-1">
                   <span className="text-gray-500">vs. Promedio de Zona</span>
                   <span className={`font-semibold ${property.comparisonMarket < 0 ? 'text-emerald-600' : 'text-red-600'}`}>
@@ -382,9 +353,6 @@ export function PropertyDetail({ property, onBack }: PropertyDetailProps) {
                   : `Propiedad: ${property.title} (Trust Score ${property.trustScore}/100)`
               }
             />
-            <p className="text-[11px] text-gray-400 text-center">
-              Se enviará: propiedad &quot;{property.title}&quot; con Trust Score {property.trustScore}/100
-            </p>
           </div>
         </div>
       </div>

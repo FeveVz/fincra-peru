@@ -9,7 +9,6 @@ export function SiteFooter() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
             <div className="mb-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/marca/mipropiedad-horizontal-blanco.svg" alt={BRAND.name} className="h-6 w-auto" />
             </div>
             <p className="text-sm text-luz font-semibold mb-2">{BRAND.tagline}</p>

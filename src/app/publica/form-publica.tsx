@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { CheckCircle2, Loader2 } from 'lucide-react'
-import { DISTRITOS_ICA } from '@/lib/zonas'
+import { DISTRITOS_ICA } from '@/lib/ica-geo'
+import { enviarContacto, errorContacto } from '@/lib/lead-cliente'
 
 const TIPOS = [
   { v: 'terreno', t: 'Terreno' },
@@ -35,8 +36,8 @@ export function FormPublica() {
     setError('')
     if (!tipo) return setError('Elige qué es')
     if (!distrito) return setError('Elige el distrito')
-    if (nombre.trim().length < 2) return setError('Escribe tu nombre')
-    if (!/^9\d{8}$/.test(telefono.replace(/\D/g, '').replace(/^51/, ''))) return setError('Escribe tu celular de 9 dígitos')
+    const falta = errorContacto({ nombre, telefono })
+    if (falta) return setError(falta)
     const tipoTxt = TIPOS.find((t) => t.v === tipo)?.t ?? tipo
     const extra: Record<string, string> = {
       'Tipo de pedido': 'Quiere publicar su propiedad',
@@ -48,23 +49,12 @@ export function FormPublica() {
     if (precio) extra[operacion === 'alquiler' ? 'Alquiler al mes (S/)' : 'Precio (S/)'] = precio
     if (papeles) extra['Papeles'] = papeles
     setEstado('enviando')
-    try {
-      const r = await fetch('/api/leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nombre, telefono, empresa: trampa, extra,
-          mensaje: `Quiere publicar: ${tipoTxt} en ${operacion} en ${distrito}`,
-          pagina: window.location.href,
-        }),
-      })
-      const data = await r.json().catch(() => ({}))
-      if (!r.ok) { setEstado('listo'); return setError(data.error || 'No pudimos enviar tus datos. Inténtalo de nuevo.') }
-      setEstado('enviado')
-    } catch {
-      setEstado('listo')
-      setError('No pudimos enviar tus datos. Inténtalo de nuevo.')
-    }
+    const fallo = await enviarContacto({
+      nombre, telefono, trampa, extra,
+      mensaje: `Quiere publicar: ${tipoTxt} en ${operacion} en ${distrito}`,
+    })
+    setEstado(fallo ? 'listo' : 'enviado')
+    if (fallo) setError(fallo)
   }
 
   if (estado === 'enviado') {
@@ -130,8 +120,8 @@ export function FormPublica() {
           <input value={telefono} onChange={(e) => setTelefono(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="9 dígitos" className={caja} />
         </label>
       </div>
-      <input type="text" tabIndex={-1} autoComplete="off" value={trampa} onChange={(e) => setTrampa(e.target.value)} className="hidden" aria-hidden="true" name="empresa" />
-      {error && <p className="text-sm font-semibold text-alerta">{error}</p>}
+      <input type="text" tabIndex={-1} autoComplete="off" value={trampa} onChange={(e) => setTrampa(e.target.value)} className="hidden" aria-hidden="true" name="mp_no_llenar" data-1p-ignore data-lpignore="true" />
+      {error && <p className="text-sm font-semibold text-alerta" role="alert">{error}</p>}
       <button type="submit" disabled={estado === 'enviando'} className="w-full h-12 rounded-xl bg-marca text-white font-bold text-base flex items-center justify-center hover:bg-marca-hover">
         {estado === 'enviando' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Quiero publicar mi propiedad'}
       </button>

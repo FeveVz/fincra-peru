@@ -9,23 +9,28 @@ import {
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { formatPrice } from '@/lib/property-utils'
+import type { Property } from '@/stores/property-store'
 
-interface AdminStats {
-  total: number
-  active: number
-  featured: number
-  avgTrust: number
-  totalValue: number
-  byDepartment: Record<string, number>
-  byStatusLegal: { Saneado: number; 'En Trámite': number; Posesión: number }
+function resumir(todas: Property[]) {
+  const enWeb = todas.filter((p) => p.active)
+  // Lo que se puede vender hoy: sin alquileres (son montos al mes) ni vendidas
+  const enVenta = enWeb.filter((p) => p.operationType !== 'alquiler' && p.estado !== 'vendida')
+  const distritos: Record<string, number> = {}
+  for (const p of todas) distritos[p.district] = (distritos[p.district] || 0) + 1
+  const legal = (e: string) => todas.filter((p) => p.statusLegal === e).length
+  return {
+    total: todas.length,
+    enWeb: enWeb.length,
+    destacadas: enWeb.filter((p) => p.featured).length,
+    trust: todas.length ? Math.round(todas.reduce((a, p) => a + p.trustScore, 0) / todas.length) : 0,
+    valor: enVenta.reduce((a, p) => a + p.price, 0),
+    distritos,
+    legal: { saneado: legal('Saneado'), tramite: legal('En Trámite'), posesion: legal('Posesión') },
+  }
 }
 
-interface AdminDashboardProps {
-  stats: AdminStats
-  loading: boolean
-}
-
-export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
+export function AdminDashboard({ propiedades, cargando }: { propiedades: Property[]; cargando: boolean }) {
+  const stats = resumir(propiedades)
   const statCards = [
     {
       label: 'Total Propiedades',
@@ -33,27 +38,27 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
       icon: Building2,
       color: 'text-marca',
       bgColor: 'bg-gray-100',
-      sublabel: `${stats.active} activas`,
+      sublabel: `${stats.enWeb} en la web`,
     },
     {
-      label: 'Valor Total Catálogo',
-      value: formatPrice(stats.totalValue),
+      label: 'Valor en venta',
+      value: formatPrice(stats.valor),
       icon: BarChart3,
       color: 'text-verificado',
       bgColor: 'bg-verificado/10',
-      sublabel: 'Suma de todos los precios',
+      sublabel: 'Sin alquileres ni vendidas',
     },
     {
       label: 'Trust Score Promedio',
-      value: stats.avgTrust,
+      value: stats.trust,
       icon: Shield,
-      color: stats.avgTrust >= 75 ? 'text-verificado' : 'text-amber-700',
-      bgColor: stats.avgTrust >= 75 ? 'bg-verificado/10' : 'bg-amber-50',
+      color: stats.trust >= 75 ? 'text-verificado' : 'text-amber-700',
+      bgColor: stats.trust >= 75 ? 'bg-verificado/10' : 'bg-amber-50',
       sublabel: 'de 100',
     },
     {
       label: 'Propiedades Destacadas',
-      value: stats.featured,
+      value: stats.destacadas,
       icon: Star,
       color: 'text-amber-600',
       bgColor: 'bg-amber-50',
@@ -62,7 +67,7 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
   ]
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${cargando && !propiedades.length ? 'opacity-50' : ''}`} aria-busy={cargando}>
       {/* Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {statCards.map((card) => (
@@ -83,20 +88,20 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
 
       {/* Distribution Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* By Department */}
+        {/* Por distrito */}
         <Card className="p-5 border-gray-200">
           <h3 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
             <MapPin className="w-4 h-4 text-gray-500" />
-            Por Departamento
+            Por distrito
           </h3>
           <div className="space-y-2">
-            {Object.entries(stats.byDepartment)
+            {Object.entries(stats.distritos)
               .sort((a, b) => b[1] - a[1])
-              .map(([dept, count]) => {
+              .map(([distrito, count]) => {
                 const pct = stats.total > 0 ? (count / stats.total) * 100 : 0
                 return (
-                  <div key={dept} className="flex items-center gap-3">
-                    <span className="text-xs text-gray-600 w-20 shrink-0">{dept}</span>
+                  <div key={distrito} className="flex items-center gap-3">
+                    <span className="text-xs text-gray-600 w-28 shrink-0">{distrito}</span>
                     <div className="flex-1 h-5 bg-gray-100 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-marca rounded-full transition-all duration-500"
@@ -118,9 +123,9 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
           </h3>
           <div className="space-y-3">
             {[
-              { label: 'Saneado', count: stats.byStatusLegal.Saneado, color: 'bg-verificado/100', textColor: 'text-verificado' },
-              { label: 'En Trámite', count: stats.byStatusLegal['En Trámite'], color: 'bg-amber-500', textColor: 'text-amber-700' },
-              { label: 'Posesión', count: stats.byStatusLegal.Posesión, color: 'bg-red-500', textColor: 'text-red-700' },
+              { label: 'Saneado', count: stats.legal.saneado, color: 'bg-verificado', textColor: 'text-verificado' },
+              { label: 'En Trámite', count: stats.legal.tramite, color: 'bg-amber-500', textColor: 'text-amber-700' },
+              { label: 'Posesión', count: stats.legal.posesion, color: 'bg-red-500', textColor: 'text-red-700' },
             ].map((item) => {
               const pct = stats.total > 0 ? (item.count / stats.total) * 100 : 0
               return (
@@ -140,9 +145,9 @@ export function AdminDashboard({ stats, loading }: AdminDashboardProps) {
 
           <div className="mt-4 pt-3 border-t border-gray-100">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-gray-400">Propiedades 100% documentadas</span>
+              <span className="text-[10px] text-gray-400">Saneadas</span>
               <span className="text-sm font-bold text-verificado">
-                {stats.total > 0 ? Math.round((stats.byStatusLegal.Saneado / stats.total) * 100) : 0}%
+                {stats.total > 0 ? Math.round((stats.legal.saneado / stats.total) * 100) : 0}%
               </span>
             </div>
           </div>

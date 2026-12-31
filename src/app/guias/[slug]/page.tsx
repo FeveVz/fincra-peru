@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { SITE_URL } from '@/lib/properties-server'
 import { INDEXAR } from '@/lib/indexar'
 import { GUIAS, guiaPorSlug } from '@/content/guias'
+import { JsonLd } from '@/components/site/json-ld'
 import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FloatingContact } from '@/components/site/floating-contact'
@@ -63,7 +64,7 @@ export default async function GuiaPage({ params }: Params) {
   ]
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd datos={jsonLd} />
       <SiteHeader />
       <main className="flex-1">
         <article className="max-w-3xl mx-auto px-5 md:px-8 py-10 md:py-14">

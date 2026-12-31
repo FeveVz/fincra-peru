@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
   title: "Administración — MiPropiedad.pe",
@@ -13,5 +14,11 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return (
+    <>
+      {children}
+      {/* Avisos del panel: «Propiedad guardada», «No se pudo eliminar»… */}
+      <Toaster position="top-center" richColors closeButton duration={5000} />
+    </>
+  );
 }

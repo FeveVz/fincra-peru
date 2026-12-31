@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { formatPriceDetailed, calculateClosingCosts, UIT_VIGENTE } from '@/lib/property-utils'
 import { Calculator, Info, FileText, Receipt, Landmark, Stamp } from 'lucide-react'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'

@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { Map as MapIcon } from 'lucide-react'
 import { listActiveProperties, SITE_URL } from '@/lib/properties-server'
 import { INDEXAR } from '@/lib/indexar'
-import { DISTRITOS_ICA, resumenM2, slugZona } from '@/lib/zonas'
+import { DISTRITOS_ICA, m2Principal } from '@/lib/zonas'
+import { JsonLd } from '@/components/site/json-ld'
+import { TarjetaZona } from '@/components/zona/tarjeta-zona'
 import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FloatingContact } from '@/components/site/floating-contact'
@@ -23,7 +25,7 @@ export default async function IcaPage() {
   const zonas = nombres
     .map((d) => {
       const lista = todas.filter((p) => p.district === d)
-      return { d, n: lista.length, r: resumenM2(lista) }
+      return { d, n: lista.length, m2: m2Principal(lista) }
     })
     .sort((a, b) => b.n - a.n || a.d.localeCompare(b.d, 'es'))
   const jsonLd = {
@@ -36,7 +38,7 @@ export default async function IcaPage() {
   }
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd datos={jsonLd} />
       <SiteHeader />
       <main className="flex-1">
         <section className="bg-niebla border-b border-gray-200">
@@ -56,14 +58,7 @@ export default async function IcaPage() {
         </section>
         <section className="py-10 md:py-14">
           <div className="max-w-7xl mx-auto px-5 md:px-8 grid grid-cols-2 md:grid-cols-4 gap-3.5">
-            {zonas.map(({ d, n, r }) => (
-              <Link key={d} href={`/ica/${slugZona(d)}`} className="rounded-xl border-[1.5px] border-gray-200 p-4 md:p-5 hover:border-marca">
-                <h2 className="font-bold text-noche">{d}</h2>
-                <p className="text-[22px] font-bold text-noche mt-2.5">{r ? `S/ ${r.prom.toLocaleString('es-PE')}` : 'S/ —'}</p>
-                <p className="text-xs text-gray-500">por m², promedio publicado</p>
-                <p className="text-[13px] font-bold text-marca mt-2">{n ? `${n} ${n === 1 ? 'propiedad' : 'propiedades'} →` : 'Ver la zona →'}</p>
-              </Link>
-            ))}
+            {zonas.map((z) => <TarjetaZona key={z.d} {...z} />)}
           </div>
         </section>
       </main>

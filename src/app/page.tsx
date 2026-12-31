@@ -1,4 +1,5 @@
 import { listActiveProperties, SITE_URL } from '@/lib/properties-server'
+import { JsonLd } from '@/components/site/json-ld'
 import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FloatingContact } from '@/components/site/floating-contact'
@@ -10,7 +11,8 @@ import { HeroBuscador, CabezaDestacadas, MapaTeaser, Zonas, IcaEnDatos, Pasos, G
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const lista = await listActiveProperties()
+  // Si la base no responde, la portada sale igual, sin propiedades
+  const lista = await listActiveProperties().catch((e) => { console.error('[portada]', e); return [] })
   const distritos = Array.from(new Set(lista.map((p) => p.district))).sort((a, b) => a.localeCompare(b, 'es'))
   const destacadas = [...lista]
     .filter((p) => p.estado !== 'vendida')
@@ -41,7 +43,7 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd datos={jsonLd} />
       <SiteHeader />
       <main className="flex-1">
         <HeroBuscador distritos={distritos} />

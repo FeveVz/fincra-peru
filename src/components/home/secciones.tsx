@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { Search, Landmark, GraduationCap, Route, ShoppingBag, Palmtree, TriangleAlert } from 'lucide-react'
+import { Search, Home, GraduationCap, Route, ShoppingBag } from 'lucide-react'
 import type { Property } from '@/stores/property-store'
 import { VentanaPaso } from './ventana-paso'
-import { slugZona } from '@/lib/zonas'
+import { m2Principal } from '@/lib/zonas'
+import { TarjetaZona } from '@/components/zona/tarjeta-zona'
 import { GUIAS } from '@/content/guias'
 import { ICA_EN_DATOS } from '@/content/ica-en-datos'
 
@@ -48,7 +49,7 @@ export function HeroBuscador({ distritos }: { distritos: string[] }) {
           Compara con calma, <span className="text-luz">elige con alma.</span>
         </h1>
         <p className="mt-4 text-base md:text-[19px] leading-relaxed text-white/80 max-w-lg">
-          Propiedades en Ica con papeles revisados, precio por m² y lo que pasa en cada zona: obras, universidades, carreteras y comercio.
+          Propiedades en Ica con papeles revisados, precio por m² y lo que hay cerca: universidades, comercio y carreteras.
         </p>
         <form action="/propiedades" className="mt-8 bg-white rounded-2xl p-2.5 grid grid-cols-2 md:grid-cols-[1.2fr_1fr_1fr_auto] gap-2 max-w-3xl shadow-2xl">
           <label className="relative col-span-2 md:col-span-1">
@@ -100,12 +101,10 @@ export function CabezaDestacadas() {
 }
 
 const CAPAS = [
-  { t: 'Obras públicas', i: Landmark, c: 'text-marca border-marca' },
-  { t: 'Universidades', i: GraduationCap, c: 'text-marca border-marca' },
-  { t: 'Carreteras', i: Route, c: '' },
-  { t: 'Comercio', i: ShoppingBag, c: '' },
-  { t: 'Turismo', i: Palmtree, c: '' },
-  { t: 'Riesgos', i: TriangleAlert, c: 'text-alerta border-alerta' },
+  { t: 'Propiedades', i: Home },
+  { t: 'Universidades', i: GraduationCap },
+  { t: 'Carreteras', i: Route },
+  { t: 'Comercio', i: ShoppingBag },
 ]
 
 export function MapaTeaser() {
@@ -113,14 +112,15 @@ export function MapaTeaser() {
     <section className="bg-niebla py-12 md:py-16">
       <div className="max-w-7xl mx-auto px-5 md:px-8 grid md:grid-cols-[1fr_1.5fr] gap-9 items-center">
         <div>
-          <Cabeza kick="Mapa de Ica" titulo="Mira qué se construye cerca antes de comprar" bajada="Obras públicas, universidades, carreteras, comercio y zonas de riesgo, con fuente y fecha. Y las propiedades encima." />
+          <Cabeza kick="Mapa de Ica" titulo="Mira qué hay cerca antes de comprar" bajada="Universidades, carreteras y comercio, con fuente y fecha. Y las propiedades encima." />
           <div className="flex flex-wrap gap-2 mt-5">
-            {CAPAS.map(({ t, i: I, c }) => (
-              <span key={t} className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] bg-white px-3 py-1.5 text-sm font-bold ${c || 'border-gray-200 text-noche'}`}>
+            {CAPAS.map(({ t, i: I }) => (
+              <span key={t} className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-gray-200 bg-white px-3 py-1.5 text-sm font-bold text-noche">
                 <I className="w-3.5 h-3.5" /> {t}
               </span>
             ))}
           </div>
+          <p className="mt-3 text-sm text-gray-500">Pronto: obras públicas, turismo y zonas de riesgo.</p>
           <Link href="/ica/mapa" className={`${btnAzul} mt-6`}>Abrir el mapa de Ica</Link>
         </div>
         <Link href="/ica/mapa" className="relative block rounded-2xl overflow-hidden border-[1.5px] border-gray-200 bg-[#E9EDF5]" aria-label="Abrir el mapa de Ica">
@@ -128,7 +128,6 @@ export function MapaTeaser() {
             <path d="M0 300 C120 270 180 330 300 300 S520 220 700 260 V430 H0Z" fill="#DCE3EF" />
             <path d="M40 0 C120 110 180 190 300 230 S520 300 700 350" fill="none" stroke="#fff" strokeWidth="10" />
             <path d="M300 230 C350 160 420 120 520 40" fill="none" stroke="#fff" strokeWidth="6" />
-            <ellipse cx="400" cy="180" rx="130" ry="80" fill="#D64545" fillOpacity=".07" stroke="#D64545" strokeDasharray="6 5" />
             <g fill="#1D3A9E"><circle cx="280" cy="170" r="9" /><circle cx="480" cy="230" r="9" /><circle cx="190" cy="280" r="9" /><circle cx="600" cy="140" r="9" /></g>
             <g fill="#1F9D61"><rect x="350" y="250" width="16" height="16" rx="3" /><rect x="230" y="100" width="16" height="16" rx="3" /><rect x="560" y="300" width="16" height="16" rx="3" /></g>
             <g fill="#0E1A3D"><path d="M430 290l10 -16l10 16z" /><path d="M130 190l10 -16l10 16z" /></g>
@@ -142,31 +141,18 @@ export function MapaTeaser() {
 
 // Zonas: cifras calculadas de lo publicado en MiPropiedad.pe (no del mercado)
 export function Zonas({ lista }: { lista: Property[] }) {
-  const porDistrito = new Map<string, { n: number; m2: number[] }>()
-  for (const p of lista) {
-    const z = porDistrito.get(p.district) ?? { n: 0, m2: [] }
-    z.n++
-    if (p.price && p.areaTotal) z.m2.push(p.price / p.areaTotal)
-    porDistrito.set(p.district, z)
-  }
-  const zonas = [...porDistrito.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 8)
+  const distritos = [...new Set(lista.map((p) => p.district))]
+  const zonas = distritos
+    .map((d) => { const deZona = lista.filter((p) => p.district === d); return { d, n: deZona.length, m2: m2Principal(deZona) } })
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 8)
   if (zonas.length === 0) return null
   return (
     <section id="zonas" className="scroll-mt-16 py-12 md:py-16">
       <div className="max-w-7xl mx-auto px-5 md:px-8">
         <Cabeza kick="Zonas" titulo="Conoce cada distrito de Ica" bajada="Precio por m² de lo publicado aquí y cuántas opciones hay en cada zona." />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 mt-7">
-          {zonas.map(([d, z]) => {
-            const prom = z.m2.length ? Math.round(z.m2.reduce((a, b) => a + b, 0) / z.m2.length) : null
-            return (
-              <Link key={d} href={`/ica/${slugZona(d)}`} className="rounded-xl border-[1.5px] border-gray-200 p-4 md:p-5 hover:border-marca">
-                <h3 className="font-bold text-noche">{d}</h3>
-                <p className="text-[22px] font-bold text-noche mt-2.5">{prom ? `S/ ${prom.toLocaleString('es-PE')}` : 'S/ —'}</p>
-                <p className="text-xs text-gray-500">por m², promedio publicado</p>
-                <p className="text-[13px] font-bold text-marca mt-2">{z.n} {z.n === 1 ? 'propiedad' : 'propiedades'} →</p>
-              </Link>
-            )
-          })}
+          {zonas.map((z) => <TarjetaZona key={z.d} {...z} />)}
         </div>
       </div>
     </section>

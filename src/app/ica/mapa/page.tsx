@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { listActiveProperties, SITE_URL } from '@/lib/properties-server'
-import { CENTRO_DISTRITO, CENTRO_ICA } from '@/lib/ica-geo'
+import { CENTRO_DISTRITO } from '@/lib/ica-geo'
 import { SiteHeader } from '@/components/site/site-header'
 import { MapaIca, type PuntoPropiedad } from './mapa-ica'
 
@@ -14,15 +14,17 @@ export const metadata: Metadata = {
 
 export default async function MapaPage() {
   const lista = await listActiveProperties()
-  const puntos: PuntoPropiedad[] = lista.map((p, i) => {
+  const puntos: PuntoPropiedad[] = lista.flatMap((p, i) => {
     const exacta = p.latitude != null && p.longitude != null
-    const base = CENTRO_DISTRITO[p.district] ?? CENTRO_ICA
+    // Sin coordenadas ni centro conocido no se dibuja: mejor que ponerla en un lugar equivocado
+    const base = CENTRO_DISTRITO[p.district] ?? null
+    if (!exacta && !base) return []
     // Sin coordenadas: centro del distrito con un pequeño desfase para que no se encimen
     const ang = (i * 137.5 * Math.PI) / 180
-    const coord: [number, number] = exacta
+    const coord: [number, number] = exacta || !base
       ? [Number(p.longitude), Number(p.latitude)]
       : [base[0] + Math.cos(ang) * 0.004, base[1] + Math.sin(ang) * 0.004]
-    return {
+    return [{
       slug: p.slug,
       titulo: p.title,
       precio: p.price,
@@ -31,7 +33,7 @@ export default async function MapaPage() {
       estado: p.estado ?? 'disponible',
       aproximada: !exacta,
       coord,
-    }
+    }]
   })
   return (
     <div className="h-dvh flex flex-col">
