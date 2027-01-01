@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { formatPriceDetailed, calculateClosingCosts, UIT_VIGENTE } from '@/lib/property-utils'
+import { formatPriceDetailed, calculateClosingCosts } from '@/lib/property-utils'
+import { UIT_ANIO, UIT_VIGENTE } from '@/lib/uit'
 import { Calculator, Info, FileText, Receipt, Landmark, Stamp } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -133,7 +134,7 @@ export function ClosingCalculator() {
         <div className="mt-4 flex items-start gap-2 bg-amber-50 rounded-lg p-3">
           <Info className="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" />
           <p className="text-[11px] text-amber-800 leading-relaxed">
-            <strong>Nota:</strong> Estimado con tarifas promedio 2026.
+            <strong>Nota:</strong> Estimado con la UIT {UIT_ANIO} y tarifas promedio de notaría y registros.
             La alcabala es el 3% del precio de venta (nunca menos que el autoavalúo) y las primeras
             10 UIT ({formatPriceDetailed(10 * UIT_VIGENTE)}) no pagan.
             Si compras directo a una constructora por primera vez, la alcabala solo aplica a la parte del terreno.

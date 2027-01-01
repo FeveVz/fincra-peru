@@ -215,11 +215,11 @@ export function Guias() {
   return (
     <section className="pb-12 md:pb-16">
       <div className="max-w-7xl mx-auto px-5 md:px-8">
-        <Cabeza kick="Guías" titulo="Papeles, impuestos y precios en Ica">
+        <Cabeza kick="Guías" titulo="Cómo comprar y vender en Ica">
           <Link href="/guias" className={btnLinea}>Ver las guías</Link>
         </Cabeza>
         <div className="grid md:grid-cols-3 gap-4 mt-7">
-          {GUIAS.map((g) => (
+          {GUIAS.slice(0, 3).map((g) => (
             <Link key={g.slug} href={`/guias/${g.slug}`} className="rounded-2xl bg-niebla p-6 hover:ring-2 hover:ring-marca">
               <p className="text-xs font-bold uppercase tracking-wider text-marca">{g.kicker}</p>
               <h3 className="text-lg font-bold text-noche mt-2 leading-snug">{g.titulo}</h3>

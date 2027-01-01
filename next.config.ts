@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 // Mientras la web se termina, todas las respuestas llevan «noindex» (ver src/lib/indexar.ts)
 const INDEXAR = process.env.INDEXAR === "si";
+const SOLO_GUIAS = process.env.INDEXAR === "guias";
 
 const seguridad = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -22,8 +23,17 @@ const nextConfig: NextConfig = {
     imageSizes: [64, 256, 384],
   },
   async headers() {
-    const todas = INDEXAR ? seguridad : [...seguridad, { key: "X-Robots-Tag", value: "noindex" }];
-    return [{ source: "/:path*", headers: todas }];
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex" }];
+    return [
+      { source: "/:path*", headers: seguridad },
+      ...(INDEXAR ? [] : SOLO_GUIAS
+        ? [{ source: "/", headers: noindex }, { source: "/((?!guias(?:/|$)|robots\\.txt|sitemap\\.xml).+)", headers: noindex }]
+        : [{ source: "/:path*", headers: noindex }]),
+    ];
+  },
+  async redirects() {
+    // La guía de alcabala ya no lleva el año en la dirección
+    return [{ source: "/guias/alcabala-2026", destination: "/guias/alcabala", permanent: true }];
   },
 };
 

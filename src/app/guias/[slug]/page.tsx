@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SITE_URL } from '@/lib/properties-server'
-import { INDEXAR } from '@/lib/indexar'
-import { GUIAS, guiaPorSlug } from '@/content/guias'
+import { INDEXAR_GUIAS } from '@/lib/indexar'
+import { GUIAS, guiaPorSlug, relacionadas } from '@/content/guias'
 import { JsonLd } from '@/components/site/json-ld'
 import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 import { FloatingContact } from '@/components/site/floating-contact'
+import { ClosingCalculator } from '@/components/property/closing-calculator'
 
 type Params = { params: Promise<{ slug: string }> }
 
@@ -23,12 +24,26 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${g.titulo} | MiPropiedad.pe`,
     description: g.descripcion,
     alternates: { canonical: url },
-    robots: { index: INDEXAR, follow: true },
-    openGraph: { title: g.titulo, description: g.descripcion, url, type: 'article', locale: 'es_PE', siteName: 'MiPropiedad.pe' },
+    robots: { index: INDEXAR_GUIAS, follow: true },
+    openGraph: { title: g.titulo, description: g.descripcion, url, type: 'article', images: ['/og.jpg'], locale: 'es_PE', siteName: 'MiPropiedad.pe' },
+    twitter: { card: 'summary_large_image', title: g.titulo, description: g.descripcion },
   }
 }
 
 const fecha = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' })
+
+// Siguiente paso según lo que busca el lector: publicar o ver propiedades
+function Cierre({ vender }: { vender: boolean }) {
+  return (
+    <aside className="mt-10 rounded-2xl bg-marca text-white p-6 md:p-8">
+      <p className="text-xl md:text-2xl font-bold">{vender ? 'Publica tu propiedad gratis' : 'Mira qué hay en venta en Ica'}</p>
+      <p className="mt-1.5 text-white/85">{vender ? 'La mostramos con fotos, medidas, precio por m² y su ubicación en el mapa.' : 'Compara precio por m², medidas, papeles y qué hay cerca.'}</p>
+      <Link href={vender ? '/publica' : '/propiedades'} className="mt-4 inline-flex h-11 items-center px-5 rounded-xl bg-white text-marca font-bold text-sm hover:bg-luz hover:text-noche">
+        {vender ? 'Publicar mi propiedad' : 'Ver propiedades'}
+      </Link>
+    </aside>
+  )
+}
 
 export default async function GuiaPage({ params }: Params) {
   const g = guiaPorSlug((await params).slug)
@@ -85,8 +100,11 @@ export default async function GuiaPage({ params }: Params) {
                   {b.lista.map((t) => <li key={t}>{t}</li>)}
                 </ul>
               )}
+              {b.enlace && <Link href={b.enlace.href} className="mt-3 inline-block font-bold text-marca hover:underline">{b.enlace.t} →</Link>}
             </section>
           ))}
+          {g.calculadora && <section className="mt-10" aria-label="Calculadora de gastos"><ClosingCalculator /></section>}
+          <Cierre vender={g.para === 'vender'} />
           <section className="mt-10 border-t border-gray-200 pt-8">
             <h2 className="text-[22px] md:text-[26px] font-bold tracking-tight text-noche">Preguntas frecuentes</h2>
             <div className="mt-3 divide-y divide-gray-200">
@@ -111,6 +129,14 @@ export default async function GuiaPage({ params }: Params) {
               {g.aviso && <p className={g.fuentes.length ? 'mt-3' : ''}>{g.aviso}</p>}
             </footer>
           )}
+          <section className="mt-10">
+            <h2 className="text-[20px] font-bold text-noche">Sigue leyendo</h2>
+            <ul className="mt-3 space-y-3">
+              {relacionadas(g).map((r) => (
+                <li key={r.slug}><Link href={`/guias/${r.slug}`} className="font-semibold text-marca hover:underline">{r.titulo}</Link></li>
+              ))}
+            </ul>
+          </section>
         </article>
       </main>
       <SiteFooter />
