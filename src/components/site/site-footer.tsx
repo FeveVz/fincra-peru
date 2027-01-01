@@ -29,7 +29,13 @@ export function SiteFooter() {
           <div>
             <h4 className="text-sm font-semibold text-white mb-3">Contacto</h4>
             <div className="space-y-2">
-              {BRAND.email && <p className="text-xs text-white/65">{BRAND.email}</p>}
+              <p className="text-xs text-white/65">
+                WhatsApp:{' '}
+                <a href={`https://wa.me/${BRAND.whatsapp}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-white hover:text-luz">{BRAND.whatsappLabel}</a>
+              </p>
+              {BRAND.emails.map((e) => (
+                <p key={e} className="text-xs"><a href={`mailto:${e}`} className="text-white/65 hover:text-luz">{e}</a></p>
+              ))}
               <p className="text-xs text-white/65">{BRAND.city}</p>
             </div>
           </div>
