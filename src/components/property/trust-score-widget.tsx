@@ -91,7 +91,6 @@ export function TrustScoreWidget({
             ))}
           </dl>
           <p className="mt-4 bg-gray-50 rounded-lg p-3 text-xs text-gray-600 leading-relaxed">
-            Antes de separar, pide la partida de SUNARP.{' '}
             <Link href="/guias/papeles-antes-de-comprar-en-ica" className="font-semibold text-marca underline">Qué papeles revisar</Link>
           </p>
         </div>

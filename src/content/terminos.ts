@@ -44,7 +44,7 @@ export const TERMINOS: { id: string; h2: string; p?: string[]; lista?: string[] 
   {
     id: 'pagos',
     h2: '5. Pagos y separaciones',
-    p: ['En esta web no se paga ni se separa ninguna propiedad. Cualquier pago se hace con un documento firmado, después de verificar quién es el dueño.'],
+    p: ['En esta web no se paga ni se separa ninguna propiedad.'],
   },
   {
     id: 'datos',
