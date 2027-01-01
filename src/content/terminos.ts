@@ -36,15 +36,15 @@ export const TERMINOS: { id: string; h2: string; p?: string[]; lista?: string[] 
     h2: '4. La información de las propiedades',
     lista: [
       'Los datos legales los declara el dueño, salvo que la ficha indique que ya revisamos los papeles. El Trust Score aparece solo en esas propiedades.',
-      'Esa revisión corresponde a la fecha indicada y no reemplaza un estudio de títulos. Antes de firmar o pagar, pide el certificado registral en SUNARP y consulta con un abogado.',
+      'Esa revisión corresponde a la fecha indicada y no es un estudio de títulos.',
       'El precio y la disponibilidad pueden cambiar. Confírmalos con el asesor.',
-      'Las calculadoras, los precios por m², los mapas y los datos de la zona son referenciales. No son una tasación ni una promesa de ganancia.',
+      'Las calculadoras usan tarifas promedio de 2026. Sus resultados, los precios por m², los mapas y los datos de la zona son referenciales. No son una tasación ni una promesa de ganancia.',
     ],
   },
   {
     id: 'pagos',
     h2: '5. Pagos y separaciones',
-    p: ['En esta web no se paga ni se separa ninguna propiedad. Cualquier pago se hace con un documento firmado, después de verificar quién es el dueño.'],
+    p: ['En esta web no se paga ni se separa ninguna propiedad.'],
   },
   {
     id: 'datos',

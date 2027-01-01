@@ -74,7 +74,7 @@ export function getTrustLevel(score: number): {
       label: 'Bajo',
       color: 'text-red-600',
       bgColor: 'bg-red-50',
-      description: 'Papeles incompletos. Consulta con un abogado antes de decidir.',
+      description: 'Papeles incompletos. Falta confirmar datos.',
     }
   }
 }

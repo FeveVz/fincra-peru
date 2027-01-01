@@ -91,7 +91,6 @@ export function TrustScoreWidget({
             ))}
           </dl>
           <p className="mt-4 bg-gray-50 rounded-lg p-3 text-xs text-gray-600 leading-relaxed">
-            Antes de separar, pide la partida de SUNARP y consulta con un abogado.{' '}
             <Link href="/guias/papeles-antes-de-comprar-en-ica" className="font-semibold text-marca underline">Qué papeles revisar</Link>
           </p>
         </div>
@@ -171,8 +170,7 @@ export function TrustScoreWidget({
         <div className="mt-4 flex items-start gap-2 bg-gray-50 rounded-lg p-3">
           <Info className="w-3.5 h-3.5 text-gray-400 mt-0.5 shrink-0" />
           <p className="text-[11px] text-gray-500 leading-relaxed">
-            Trust Score resume los papeles que revisamos en esa fecha. No reemplaza la asesoría legal profesional.
-            Consulte a un abogado antes de cualquier transacción.
+            Trust Score resume los papeles que revisamos en esa fecha.
           </p>
         </div>
       </div>
