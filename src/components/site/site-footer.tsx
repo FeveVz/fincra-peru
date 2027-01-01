@@ -26,6 +26,7 @@ export function SiteFooter() {
               <p className="text-xs text-white/65">El Trust Score aparece solo cuando revisamos los papeles de la propiedad. En las demás, los datos legales los declara el dueño.</p>
               <p className="text-xs text-white/65">Las calculadoras de cierre son estimaciones basadas en tarifas promedio 2026.</p>
               <p className="text-xs text-white/65">Consulte siempre a un abogado especializado antes de realizar cualquier transacción inmobiliaria.</p>
+              <Link href="/terminos" className="inline-block text-xs font-semibold text-white hover:text-luz">Términos y condiciones</Link>
             </div>
           </div>
           <div>

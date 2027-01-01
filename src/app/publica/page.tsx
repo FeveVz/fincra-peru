@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { SITE_URL } from '@/lib/properties-server'
 import { INDEXAR } from '@/lib/indexar'
 import { SiteHeader } from '@/components/site/site-header'
@@ -33,7 +34,7 @@ export default function PublicaPage() {
             <p className="mt-3 text-base md:text-[18px] text-gray-600 max-w-lg">Venta o alquiler de terrenos, casas, departamentos y locales en todo el departamento de Ica.</p>
             <div className="mt-6 max-w-lg rounded-2xl border-[1.5px] border-gray-200 bg-white p-5">
               <p className="text-lg font-bold text-noche">Publicar es gratis</p>
-              <p className="mt-1 text-gray-600 text-[15px]">Las condiciones por venta o alquiler te las explicamos antes de publicar.</p>
+              <p className="mt-1 text-gray-600 text-[15px]">Lee las <Link href="/terminos#publicar" className="font-semibold text-marca underline underline-offset-2">condiciones para publicar</Link>.</p>
             </div>
             <ol className="mt-8 space-y-5">
               {PASOS.map((p, i) => (
