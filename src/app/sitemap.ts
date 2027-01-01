@@ -1,14 +1,19 @@
 import type { MetadataRoute } from 'next'
 import { listActiveProperties, SITE_URL } from '@/lib/properties-server'
-import { INDEXAR, esDemo } from '@/lib/indexar'
+import { INDEXAR, INDEXAR_GUIAS, esDemo } from '@/lib/indexar'
 import { GUIAS } from '@/content/guias'
 import { DISTRITOS_ICA, TIPOS_ZONA, esOperacion, slugTipo, slugZona } from '@/lib/zonas'
 
 export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Mientras la web se termina, el mapa del sitio va vacío
-  if (!INDEXAR) return []
+  // Mientras la web se termina, el mapa del sitio va vacío o solo con las guías
+  if (!INDEXAR_GUIAS) return []
+  const guias: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}/guias`, changeFrequency: 'monthly', priority: 0.6 },
+    ...GUIAS.map((g) => ({ url: `${SITE_URL}/guias/${g.slug}`, lastModified: new Date(g.revisada), changeFrequency: 'monthly' as const, priority: 0.7 })),
+  ]
+  if (!INDEXAR) return guias
   const properties = (await listActiveProperties()).filter((p) => !esDemo(p.slug))
   // Solo zonas y zona+tipo que tienen publicaciones (las vacías no se indexan)
   const zonas: MetadataRoute.Sitemap = []
@@ -28,8 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/ica`, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${SITE_URL}/ica/mapa`, changeFrequency: 'weekly', priority: 0.6 },
     ...(properties.filter((p) => (p.operationType || 'venta') === 'venta').length >= 10 ? [{ url: `${SITE_URL}/ica/precio-m2`, changeFrequency: 'weekly' as const, priority: 0.8 }] : []),
-    { url: `${SITE_URL}/guias`, changeFrequency: 'monthly', priority: 0.6 },
-    ...GUIAS.map((g) => ({ url: `${SITE_URL}/guias/${g.slug}`, lastModified: new Date(g.revisada), changeFrequency: 'monthly' as const, priority: 0.7 })),
+    ...guias,
     { url: `${SITE_URL}/publica`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/terminos`, changeFrequency: 'yearly', priority: 0.2 },
     ...zonas,

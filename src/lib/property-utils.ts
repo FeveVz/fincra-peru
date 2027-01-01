@@ -1,3 +1,5 @@
+import { UIT_VIGENTE } from '@/lib/uit'
+
 export function formatPrice(price: number): string {
   return new Intl.NumberFormat('es-PE', {
     style: 'currency',
@@ -104,7 +106,6 @@ export function parseJSON<T>(json: string, fallback: T): T {
   }
 }
 
-export const UIT_VIGENTE = 5500 // UIT 2026 Perú
 
 export function calculateClosingCosts(price: number): {
   precio: number
@@ -114,7 +115,7 @@ export function calculateClosingCosts(price: number): {
   total: number
 } {
   // Alcabala: 3% del precio de venta (la base no puede ser menor al autoavalúo).
-  // Las primeras 10 UIT están inafectas. UIT 2026 = S/ 5 500 (D.S. 301-2025-EF).
+  // Las primeras 10 UIT están inafectas. La UIT del año está en lib/uit.ts.
   // La primera venta de una constructora está inafecta, salvo la parte del terreno (se avisa en la calculadora).
   const alcabalaBase = price - (10 * UIT_VIGENTE)
   const alcabala = alcabalaBase > 0 ? alcabalaBase * 0.03 : 0
