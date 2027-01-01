@@ -47,19 +47,18 @@ export const GUIAS: Guia[] = [
       },
       {
         h2: 'Si solo tiene posesión',
-        p: ['Un predio con «solo posesión» no tiene título inscrito a nombre de quien vende. Comprarlo es más riesgoso: antes de pagar, consulta con un abogado cómo se formalizará y quién asume ese trámite.'],
+        p: ['Un predio con «solo posesión» no tiene título inscrito a nombre de quien vende. Comprarlo es más riesgoso: antes de pagar, deja por escrito cómo se formalizará y quién asume ese trámite.'],
       },
     ],
     preguntas: [
       { q: '¿Qué papeles debo pedir antes de comprar un terreno en Ica?', a: 'La copia literal de la partida en SUNARP, el certificado de gravamen o el certificado registral inmobiliario (CRI) para ver cargas, y la constancia de no adeudo del impuesto predial de la municipalidad.' },
       { q: '¿Dónde se pide la copia literal?', a: 'En SUNARP, por su servicio en línea o en una oficina registral. Si no sabes el número de partida, primero se ubica con una búsqueda por dirección o por titular.' },
-      { q: '¿Es seguro comprar un terreno que solo tiene posesión?', a: 'Es más riesgoso que uno inscrito, porque quien vende no figura como dueño en SUNARP. Antes de pagar, consulta con un abogado cómo se formalizará.' },
+      { q: '¿Es seguro comprar un terreno que solo tiene posesión?', a: 'Es más riesgoso que uno inscrito, porque quien vende no figura como dueño en SUNARP. Antes de pagar, deja por escrito cómo se formalizará y quién asume ese trámite.' },
     ],
     fuentes: [
       { t: 'gob.pe · Solicitar certificado literal de partida a Sunarp', url: 'https://www.gob.pe/360-solicitar-certificado-literal-de-partida-a-sunarp' },
       { t: 'gob.pe · Servicios en línea de Sunarp', url: 'https://www.gob.pe/sunarp-serviciosenlinea' },
     ],
-    aviso: 'Esta guía es informativa y no reemplaza la revisión de un abogado o un notario.',
   },
   {
     slug: 'alcabala-2026',
