@@ -215,7 +215,7 @@ export function Guias() {
   return (
     <section className="pb-12 md:pb-16">
       <div className="max-w-7xl mx-auto px-5 md:px-8">
-        <Cabeza kick="Guías" titulo="Antes de comprar, lee esto">
+        <Cabeza kick="Guías" titulo="Papeles, impuestos y precios en Ica">
           <Link href="/guias" className={btnLinea}>Ver las guías</Link>
         </Cabeza>
         <div className="grid md:grid-cols-3 gap-4 mt-7">
