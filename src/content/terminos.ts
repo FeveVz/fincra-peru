@@ -1,4 +1,6 @@
-export const TERMINOS_FECHA = '31 de diciembre de 2026'
+import { BRAND } from '@/lib/brand'
+
+export const TERMINOS_FECHA = '1 de enero de 2027'
 
 export const TERMINOS: { id: string; h2: string; p?: string[]; lista?: string[] }[] = [
   {
@@ -6,6 +8,7 @@ export const TERMINOS: { id: string; h2: string; p?: string[]; lista?: string[] 
     h2: '1. Qué es MiPropiedad.pe',
     p: [
       'MiPropiedad.pe es una web para publicar, buscar y comparar propiedades en venta o alquiler en el departamento de Ica. Mostramos la información de cada propiedad y ponemos en contacto a los interesados con un asesor.',
+      `La web es operada por ${BRAND.razonSocial}, RUC ${BRAND.ruc}, con domicilio en Ica, Perú.`,
       'Ver propiedades, compararlas y consultar por ellas es gratis. Al usar la web aceptas estos términos.',
     ],
   },
