@@ -20,40 +20,39 @@ export const GUIAS: Guia[] = [
   {
     slug: 'papeles-antes-de-comprar-en-ica',
     kicker: 'Papeles',
-    titulo: 'Qué papeles revisar antes de separar un terreno o una casa en Ica',
-    descripcion: 'Los documentos que debes ver antes de dar una separación: partida en SUNARP, cargas y deudas del predio en la municipalidad.',
-    revisada: '2026-12-29',
+    titulo: 'Los papeles de una propiedad en Ica: qué es cada documento',
+    descripcion: 'Qué muestra la partida de SUNARP, el certificado de cargas y los documentos del impuesto predial, y dónde se pide cada uno.',
+    revisada: '2026-12-31',
     bloques: [
       {
-        h2: 'Antes de pagar una separación',
-        p: ['Una separación es dinero que entregas antes de firmar. Antes de darla, confirma tres cosas: que el predio está inscrito, que quien te vende es el dueño inscrito y que no tiene cargas ni deudas.'],
+        h2: 'Copia literal de la partida',
+        p: ['Muestra el historial de la propiedad en SUNARP: quién es el dueño inscrito, cómo la adquirió y las transferencias anteriores. También puede incluir el área y los linderos inscritos.', 'Lleva la fecha en que se emitió y muestra lo inscrito hasta ese momento. Se pide en SUNARP, en línea o en una oficina registral.'],
       },
       {
-        h2: '1. La partida en SUNARP (copia literal)',
-        p: ['La copia literal muestra el historial de la partida registral: quién es el dueño, cómo lo compró y las transferencias anteriores. Se pide en SUNARP, en línea o en una oficina registral.'],
+        h2: 'Certificado de cargas',
+        p: ['Muestra si la propiedad tiene hipotecas, embargos o demandas anotadas. En SUNARP se pide como certificado de gravamen o como certificado registral inmobiliario (CRI).'],
+      },
+      {
+        h2: 'Documentos del impuesto predial',
+        p: ['Los entrega la municipalidad donde está la propiedad:'],
         lista: [
-          'El nombre del dueño inscrito debe coincidir con el DNI de quien te vende.',
-          'El área y los linderos deben coincidir con lo que te muestran en el terreno.',
-          'Pide una copia reciente: no muestra lo que pasó después de la fecha en que se emitió.',
+          'Constancia de no adeudo: indica que no hay deuda de impuesto predial.',
+          'Hoja de resumen (HR) y predio urbano (PU): la declaración del impuesto predial, con los datos y el valor declarado de la propiedad.',
         ],
       },
       {
-        h2: '2. Las cargas: certificado de gravamen o certificado registral inmobiliario (CRI)',
-        p: ['Te dicen si hoy el predio tiene hipotecas, embargos o demandas anotadas. Una carga no siempre impide la compra, pero tiene que quedar resuelta antes de firmar o por escrito en el contrato.'],
-      },
-      {
-        h2: '3. Las deudas en la municipalidad',
-        p: ['Pide al vendedor la constancia de que no debe impuesto predial y la declaración jurada del predial (HR y PU) del año. Así confirmas que el predio está declarado y al día.'],
-      },
-      {
-        h2: 'Si solo tiene posesión',
-        p: ['Un predio con «solo posesión» no tiene título inscrito a nombre de quien vende. Por eso es más riesgoso que uno inscrito.'],
+        h2: 'Qué significa cada estado en nuestras fichas',
+        lista: [
+          'Saneado: la propiedad está inscrita en SUNARP a nombre de quien la vende.',
+          'En trámite: la inscripción todavía está en proceso.',
+          'Posesión: quien la ofrece la ocupa, pero no figura como dueño en SUNARP.',
+        ],
       },
     ],
     preguntas: [
-      { q: '¿Qué papeles debo pedir antes de comprar un terreno en Ica?', a: 'La copia literal de la partida en SUNARP, el certificado de gravamen o el certificado registral inmobiliario (CRI) para ver cargas, y la constancia de no adeudo del impuesto predial de la municipalidad.' },
-      { q: '¿Dónde se pide la copia literal?', a: 'En SUNARP, por su servicio en línea o en una oficina registral. Si no sabes el número de partida, primero se ubica con una búsqueda por dirección o por titular.' },
-      { q: '¿Es seguro comprar un terreno que solo tiene posesión?', a: 'Es más riesgoso que uno inscrito, porque quien vende no figura como dueño en SUNARP.' },
+      { q: '¿Qué es la partida registral?', a: 'Es el registro de una propiedad en SUNARP. Ahí figuran el dueño inscrito, las transferencias y las cargas anotadas.' },
+      { q: '¿Dónde se pide la copia literal?', a: 'En SUNARP, por su servicio en línea o en una oficina registral. Si no se conoce el número de partida, primero se ubica con una búsqueda por dirección o por titular.' },
+      { q: '¿Qué significa que una propiedad tenga solo posesión?', a: 'Que quien la ofrece la ocupa, pero no figura como dueño en SUNARP.' },
     ],
     fuentes: [
       { t: 'gob.pe · Solicitar certificado literal de partida a Sunarp', url: 'https://www.gob.pe/360-solicitar-certificado-literal-de-partida-a-sunarp' },
@@ -99,7 +98,7 @@ export const GUIAS: Guia[] = [
       { t: 'gob.pe · Información de Impuesto de Alcabala', url: 'https://www.gob.pe/115127-informacion-de-impuesto-de-alcabala' },
       { t: 'El Peruano · D.S. 301-2025-EF, valor de la UIT 2026', url: 'https://busquedas.elperuano.pe/dispositivo/NL/2469116-1' },
     ],
-    aviso: 'Confirma el monto final en la municipalidad: la base puede ajustarse al autovalúo del predio.',
+    aviso: 'La municipalidad calcula el monto final: la base puede ajustarse al autovalúo del predio.',
   },
   {
     slug: 'como-leer-el-precio-por-m2',
@@ -121,7 +120,7 @@ export const GUIAS: Guia[] = [
         ],
       },
       {
-        h2: 'Cuándo tomarlo con cuidado',
+        h2: 'Cuando hay pocas publicaciones',
         p: ['Con pocas publicaciones en una zona, el promedio puede moverse mucho con una sola propiedad. Por eso mostramos cuántas publicaciones hay detrás de cada cifra.'],
       },
     ],

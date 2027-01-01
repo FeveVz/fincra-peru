@@ -91,7 +91,7 @@ export function TrustScoreWidget({
             ))}
           </dl>
           <p className="mt-4 bg-gray-50 rounded-lg p-3 text-xs text-gray-600 leading-relaxed">
-            <Link href="/guias/papeles-antes-de-comprar-en-ica" className="font-semibold text-marca underline">Qué papeles revisar</Link>
+            <Link href="/guias/papeles-antes-de-comprar-en-ica" className="font-semibold text-marca underline">Qué es cada documento</Link>
           </p>
         </div>
       </div>

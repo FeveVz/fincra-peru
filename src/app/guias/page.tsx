@@ -7,8 +7,8 @@ import { SiteHeader } from '@/components/site/site-header'
 import { SiteFooter } from '@/components/site/site-footer'
 
 export const metadata: Metadata = {
-  title: 'Guías para comprar una propiedad en Ica | MiPropiedad.pe',
-  description: 'Papeles que revisar, alcabala 2026 y cómo leer el precio por m², con fuente y fecha.',
+  title: 'Guías sobre propiedades en Ica | MiPropiedad.pe',
+  description: 'Qué es cada documento, alcabala 2026 y cómo leer el precio por m², con fuente y fecha.',
   alternates: { canonical: `${SITE_URL}/guias` },
   robots: { index: INDEXAR, follow: true },
 }
@@ -19,7 +19,7 @@ export default function GuiasPage() {
       <SiteHeader />
       <main className="flex-1 max-w-7xl w-full mx-auto px-5 md:px-8 py-10 md:py-14">
         <p className="text-xs font-bold tracking-[0.14em] uppercase text-marca">Guías</p>
-        <h1 className="mt-2 text-[30px] md:text-[42px] leading-tight font-bold tracking-tight text-noche">Antes de comprar en Ica, lee esto</h1>
+        <h1 className="mt-2 text-[30px] md:text-[42px] leading-tight font-bold tracking-tight text-noche">Papeles, impuestos y precios en Ica</h1>
         <div className="grid md:grid-cols-3 gap-4 mt-8">
           {GUIAS.map((g) => (
             <Link key={g.slug} href={`/guias/${g.slug}`} className="rounded-2xl bg-niebla p-6 hover:ring-2 hover:ring-marca">
